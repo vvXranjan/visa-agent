@@ -42,7 +42,7 @@
   .side-links { display: flex; gap: 14px; padding: 14px 8px 0; font-size: 13.5px; }
   .side-links button { background: none; border: 0; color: #c9d2e2; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 
-  .top { display: none; }
+  .appbar { display: none; }
   main { margin-left: var(--side); min-height: 100%; padding: 32px 40px 120px; }
   .view { max-width: 980px; margin: 0 auto; }
   .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
@@ -356,9 +356,9 @@
   }
   @media (max-width: 860px) {
     .side { display: none; }
-    .top { display: flex; position: sticky; top: 0; z-index: 25; background: var(--navy); color: #fff; height: 58px; align-items: center; padding: 0 16px; gap: 10px; }
-    .top .logo { padding: 0; font-size: 18px; }
-    .top .hd-btn { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+    .appbar { display: flex; position: sticky; top: 0; z-index: 25; background: var(--navy); color: #fff; height: 58px; align-items: center; padding: 0 16px; gap: 10px; }
+    .appbar .logo { padding: 0; font-size: 18px; }
+    .appbar .hd-btn { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
     main { margin-left: 0; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
     .fab { display: none; }
     .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--sheet); border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
@@ -410,7 +410,7 @@
   <div class="side-links"><button type="button" data-open-chat>Ask the assistant</button></div>
 </aside>
 
-<header class="top">
+<header class="appbar">
   <a class="logo" href="/"><span class="emblem"><svg width="15" height="15" style="color:var(--gold)"><use href="#i-globe"/></svg></span>Visa Agent</a>
   <button class="hd-btn" type="button" data-open-chat><svg width="17" height="17"><use href="#i-chat"/></svg>Ask<span class="badge-n" id="topBadge" hidden></span></button>
 </header>
@@ -662,6 +662,10 @@
   }
   const STEP_ORDER = ["new", "stops", "dates", "purpose", "employment", "age", "passport", "held", "schengen_count", "refusal", "done"];
 
+  // Other names people type for a country (the list uses the short name).
+  const ALIASES = {AE: ["united arab emirates", "emirates", "dubai", "abu dhabi"], GB: ["united kingdom", "britain", "great britain", "england", "london", "scotland"],
+                   US: ["united states", "america", "us"], KR: ["korea", "seoul"], CZ: ["czech republic"], NL: ["holland", "amsterdam"],
+                   TR: ["turkiye", "türkiye", "istanbul"], CH: ["swiss"], LA: ["lao"], VN: ["viet nam"], TH: ["bangkok"], SG: ["singapore"]};
   function addStop(code) {
     const c = countries.find((x) => x.code === code);
     if (!c || W.stops.some((s) => s.code === code)) return;
@@ -784,11 +788,13 @@
       const show = () => {
         const v = q.value.trim().toLowerCase();
         if (!v) { box.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
-        const hits = countries.filter((c) => c.name.toLowerCase().includes(v) && !W.stops.some((s) => s.code === c.code))
+        const hits = countries.filter((c) => (c.name.toLowerCase().includes(v) || (v.length > 1 && (ALIASES[c.code] || []).some((a) => a.includes(v))))
+                                             && !W.stops.some((s) => s.code === c.code))
           .sort((a, b) => a.name.toLowerCase().indexOf(v) - b.name.toLowerCase().indexOf(v)).slice(0, 7);
         act = 0;
         box.innerHTML = hits.map((c, i) => `<button type="button" role="option" data-code="${c.code}" class="${i ? "" : "on"}">${esc(c.name)}<small>${c.schengen ? "Schengen" : c.covered ? "" : "Expert help"}</small></button>`).join("")
-          || `<button type="button" disabled>No country by that name</button>`;
+          || (() => { const dup = W.stops.find((s) => s.name.toLowerCase().includes(v) || (ALIASES[s.code] || []).some((a) => a.includes(v)));
+                return `<button type="button" disabled>${dup ? `${esc(dup.name)} is already on your trip` : "No country by that name"}</button>`; })();
         box.hidden = false; q.setAttribute("aria-expanded", "true");
         box.querySelectorAll("[data-code]").forEach((b) => b.onclick = () => { addStop(b.dataset.code); render(); $("cq") && $("cq").focus(); });
       };
@@ -808,8 +814,10 @@
       if (!W.stops.length) q.focus();
     }
     if (name === "when") {
-      $("dDep").onchange = (e) => { W.depart = e.target.value; if (W.ret && W.ret < W.depart) W.ret = W.depart; render(); };
-      $("dRet").onchange = (e) => { W.ret = e.target.value; render(); };
+      // With one stop, the nights there are the whole trip: follow the dates.
+      const fit = () => { if (W.stops.length === 1 && W.depart && W.ret && W.ret > W.depart) W.stops[0].nights = Math.min(90, days(W.depart, W.ret)); };
+      $("dDep").onchange = (e) => { W.depart = e.target.value; if (W.ret && W.ret < W.depart) W.ret = W.depart; fit(); render(); };
+      $("dRet").onchange = (e) => { W.ret = e.target.value; fit(); render(); };
     }
     document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => {
       const k = b.dataset.pick, v = b.dataset.v;
@@ -1328,7 +1336,8 @@
     t.innerHTML = `<span>${esc(short.length > 160 ? short.slice(0, 157) + "…" : short)}</span><button type="button" aria-label="Dismiss">✕</button>`;
     t.querySelector("button").onclick = () => t.remove();
     $("toasts").appendChild(t);
-    while ($("toasts").children.length > 3) $("toasts").firstElementChild.remove();   // never cover the page
+    const most = matchMedia("(max-width: 860px)").matches ? 1 : 3;   // never cover the page
+    while ($("toasts").children.length > most) $("toasts").firstElementChild.remove();
     setTimeout(() => t.remove(), 6500);
   }
 

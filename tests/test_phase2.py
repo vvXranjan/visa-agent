@@ -182,3 +182,27 @@ def test_overview_numbers(chat):
     assert o["reviews_done"] == 2
     jp = next(r for r in o["outcomes"] if r["country"] == "JP")
     assert jp["approved"] == 1 and jp["our_refusal_pct"] == 0.0
+
+
+def test_language_switch_never_restarts_the_trip(chat):
+    """Found by the UI check: Hindi after the plan restarted the trip and deleted the documents,
+    and Hindi while collecting documents crashed with KeyError."""
+    for m in ["hi", "Germany 6", "1 June to 7 June 2027", "1", "1", "31", "10/03/2019 and 09/03/2029", "1", "no"]:
+        chat.handle("u-lang", m, today=T)
+    assert chat.store.get("u-lang").step == "done"
+    r = chat.handle("u-lang", "hindi", today=T)
+    s = chat.store.get("u-lang")
+    assert s.step == "done" and s.last_result and s.lang == "hi" and "हिंदी" in r[0]
+    chat.handle("u-lang", "english", today=T)
+    for m in ["START", "AGREE"]:
+        chat.handle("u-lang", m, today=T)
+    chat.handle("u-lang", f"{IN1}\n{IN2}", today=T)
+    before = chat.store.get("u-lang")
+    case_id, step = before.collection["case"]["id"], before.step
+    r = chat.handle("u-lang", "hindi", today=T)
+    after = chat.store.get("u-lang")
+    assert after.step == step and after.collection["case"]["id"] == case_id
+    assert any(i["status"] != "pending" for i in after.collection["items"])
+    # mid-questions it simply asks the same question again in the new language
+    chat.handle("u-new", "hi", today=T)
+    assert "कहाँ" in chat.handle("u-new", "hindi", today=T)[0]

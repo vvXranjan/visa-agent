@@ -10,6 +10,10 @@ TEXT: dict[str, dict[str, str]] = {
         "en": "Hi! I'm your visa assistant. I'll ask a few short questions and tell you exactly which visa you need, what it costs and when to apply.\n\nType HINDI anytime for Hindi.",
         "hi": "नमस्ते! मैं आपका वीज़ा सहायक हूँ। कुछ छोटे सवाल पूछूँगा, फिर बताऊँगा कि कौन सा वीज़ा चाहिए, कितना खर्च होगा और कब आवेदन करना है।\n\nअंग्रेज़ी के लिए ENGLISH लिखें।",
     },
+    "lang_now": {
+        "en": "OK, English from now on. Your trip and documents are unchanged.",
+        "hi": "ठीक है, अब से हिंदी में। आपकी यात्रा और दस्तावेज़ वैसे ही हैं।",
+    },
     "ask_stops": {
         "en": "Where are you going, and how many nights in each country?\nExample: France 3, Switzerland 5, Dubai 2",
         "hi": "आप कहाँ जा रहे हैं और हर देश में कितनी रातें रुकेंगे?\nजैसे: France 3, Switzerland 5, Dubai 2",

@@ -485,11 +485,15 @@ class DiscoveryChat:
 
     def _handle(self, s: Session, text: str) -> list[str]:
         low = text.lower()
-        in_flow = s.step not in ("new", "done")
         # language switch
         if low in ("hindi", "हिंदी", "english"):
             s.lang = "en" if low == "english" else "hi"
-            return [self._question(s)] if in_flow else self._start(s)
+            if s.step in STEP_INDEX:       # mid-questions: ask the same question again
+                return [self._question(s)]
+            if s.step == "new":
+                return self._start(s)
+            # A plan or documents exist: only the language changes. Never restart the trip here.
+            return [t("lang_now", s.lang)]
         if P.detect_hindi(text):
             s.lang = "hi"
         # Data deletion works at any point (DPDP right to erasure).

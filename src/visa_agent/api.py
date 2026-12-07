@@ -403,6 +403,12 @@ def expert_login(body: LoginIn, response: Response) -> dict:
     return {"ok": True}
 
 
+@app.get("/expert/session")
+def expert_session(va_expert: str | None = Cookie(None)) -> dict:
+    """Whether this browser is signed in to the expert desk. Says nothing else."""
+    return {"signed_in": review.check_cookie(va_expert)}
+
+
 @app.post("/expert/logout")
 def expert_logout(response: Response) -> dict:
     response.delete_cookie("va_expert")
