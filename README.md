@@ -69,6 +69,7 @@ used unless it cites a source, and no file is filed without a named expert's app
 | Evaluation suites with a CI gate (`visa-agent eval`): golden trips, synthetic documents, real-world phrasing, vision | Done | `evals.py`, `evals/` |
 | Public demo with sample documents (fake traveller, deleted after a day) | Done | `samples.py`, `/app?demo=1` |
 | MCP server: 7 read-only tools, rule files as resources, a prompt; stdio and remote HTTP at `/mcp` | Done | `mcp_server.py` |
+| Rules agent: changed official page -> verified edit with quotes -> GitHub pull request for the expert; eval with traps | Done | `rules_brain/agent.py`, `evals/rule_changes.yaml` |
 | Hardening: property-based fuzzing, load test, accessibility (axe, WCAG AA), CSP, self-hosted fonts, dependency audit | Done | `tests/test_fuzz.py`, `scripts/load_test.py`, `.github/workflows/ci.yml` |
 
 ## Run it
@@ -94,16 +95,46 @@ uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , custo
 
 | Suite | Passed | Score | Time |
 | --- | --- | --- | --- |
-| discovery | 31/31 | 100.0% | 3 ms |
-| documents | 51/51 | 100.0% | 566 ms |
+| discovery | 31/31 | 100.0% | 2 ms |
+| documents | 51/51 | 100.0% | 743 ms |
 | language | 17/17 | 100.0% | 1 ms |
 | ocr-repair | 4/10 | 40.0% | 0 ms |
 | vision | 0/0 | n/a | 0 ms |
+| rules-agent | 24/28 | 85.7% | 154 ms |
 
 - **discovery**: 20 golden trips written from the rules before running the engine (main destination, 90/180, passport validity, cascade, child fees, UAE visa on arrival, US wait times, fees we must not guess).
 - **documents**: synthetic statements with parked funds, bounces, wrong names, old or short periods; passports with one misread or missing character. The bar is safety: a wrong value is never accepted.
 - **ocr-repair**: how often a missing character is fixed without asking the customer (nice to have; otherwise we ask for a sharper photo).
 - **vision**: runs only when a model is configured.
+- **rules-agent**: 14 official-page changes (fee rises, new processing times, a new document, and traps: cosmetic edits,
+  a prompt injection, another nationality's fee, a 10x typo). Scored per case on "found every real change" and
+  "made no wrong edit". Wrong edits fail CI; missed changes don't (an expert still reads every changed page).
+  The baseline (no model) is precise but finds 44% of changes; run `visa-agent eval --rules-model` to score a model.
+
+## Keeping rules up to date (rules agent)
+
+Official pages change: fees rise, processing times move, a document is added. The watcher checks every source page
+daily and keeps its text. When a page changes, the rules agent:
+
+1. finds the sentences that were added and removed;
+2. asks an open-source model (any OpenAI-compatible server, e.g. Ollama) for the exact rule edits, each with a quote,
+   or uses a rule-based baseline when no model is set up;
+3. **verifies every edit in code**: the quote must be on the new official page word for word, the new value must be
+   in the quote (currency too), only fees, timings, stay length, documents and notes may change (never the approval
+   status or eligibility logic), the value must really change, and jumps over 2x or quotes that read like
+   instructions to an AI are flagged for the expert instead of applied;
+4. applies the edits to the YAML keeping comments and layout, bumps the version and **resets the rule to draft**;
+5. re-runs the golden trips and lists any that now answer differently;
+6. opens a **GitHub pull request** with every quote and an expert checklist (or saves the proposal for the expert desk).
+
+```bash
+visa-agent rules-agent                       # check all source pages now; propose edits
+visa-agent rules-agent --pr                  # ...and open pull requests (GITHUB_TOKEN, GITHUB_REPO)
+visa-agent rules-agent --corridor in-gb --old old.txt --new new.txt --url https://www.gov.uk/standard-visitor
+```
+
+On Vercel the daily cron runs the same agent and opens pull requests when `GITHUB_TOKEN` and `GITHUB_REPO` are set.
+Merging the pull request, and setting `status: approved`, is the expert's decision.
 
 ## Use it from any AI assistant (MCP server)
 

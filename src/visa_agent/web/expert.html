@@ -586,11 +586,13 @@
   async function renderRules(check) {
     $("main").innerHTML = `<div class="wide"><h2>Rules</h2><p class="lead">${check ? "Checking every source page…" : "Loading…"}</p></div>`;
     const d = check ? await api("/expert/rules/check", {method: "POST"}) : await api("/expert/rules");
+    const props = await api("/expert/rule-proposals").catch(() => []);
     const watch = Object.fromEntries(d.watch.map((w) => [w.url, w]));
     let h = `<div class="wide"><h2>Rules</h2>
-      <p class="lead">Every visa rule lives in a file with its sources. Only a visa expert approves a rule, by editing its file (status: approved, approved_by). The watcher only tells you which source pages changed.</p>
+      <p class="lead">Every visa rule lives in a file with its sources. Only a visa expert approves a rule, by editing its file (status: approved, approved_by). When a source page changes, the rules agent proposes the exact edit, quoting the page, as a pull request for you to review.</p>
       <div class="row-actions" style="margin-bottom:14px"><button class="primary" id="checkNow" type="button">Check sources now</button>
       <span style="color:var(--muted);font-size:13px">${d.watch.length ? "Last check " + esc(fmtTime(d.watch[0].checked_at)) : "Never checked"}</span></div>
+      ${proposalsHTML(props)}
       <table class="tbl"><tr><th>Rules</th><th>Status</th><th>Options</th><th>Sources</th></tr>`;
     h += d.corridors.map((c) => `<tr><td><b>${esc(c.id)}</b> v${c.version}<br><span style="color:var(--muted)">${esc(NAMES[c.destination] || c.destination)}</span></td>
       <td><span class="rs ${esc(c.status)}">${esc(c.status)}</span>${c.approved_by ? `<br><span style="font-size:12px;color:var(--muted)">by ${esc(c.approved_by)}</span>` : ""}</td>
@@ -598,6 +600,19 @@
       <td>${c.sources.map((u) => { const w = watch[u]; return `<div style="margin-bottom:4px">${w ? `<span class="rs ${esc(w.status)}">${esc(w.status)}</span> ` : ""}<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--navy);word-break:break-all">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}</a></div>`; }).join("")}</td></tr>`).join("");
     $("main").innerHTML = h + `</table></div>`;
     $("checkNow").onclick = () => renderRules(true);
+  }
+
+  // What the rules agent proposed. Nothing here changes a rule: a pull request (or the expert) does.
+  function proposalsHTML(props) {
+    const open = props.filter((p) => p.status !== "no_change");
+    if (!open.length) return "";
+    const WORD = {pr_opened: "Pull request opened", proposed: "Proposed (no GitHub set up)", flagged_for_expert: "Flagged for you"};
+    return `<h3 style="margin:6px 0 10px">Proposed updates</h3><table class="tbl" style="margin-bottom:22px"><tr><th>Rule</th><th>What changed</th><th>Status</th></tr>` +
+      open.map((p) => `<tr><td><b>${esc(p.corridor_id)}</b>${p.new_version ? ` to v${p.new_version}` : ""}<br><span style="color:var(--muted);font-size:12px">${esc(p.created)}, by ${esc(p.model)}</span></td>
+        <td>${p.edits.filter((e) => e.ok).map((e) => `<div style="margin-bottom:6px">${esc((p.summary || [])[p.edits.filter((x) => x.ok).indexOf(e)] || e.op)}<br><span style="color:var(--muted);font-size:12.5px">\u201c${esc(e.quote)}\u201d</span></div>`).join("")}
+          ${p.eval_failures && p.eval_failures.length ? `<div style="color:var(--care);font-size:12.5px">${p.eval_failures.length} golden trip(s) answer differently</div>` : ""}
+          <a href="${esc(p.source_url)}" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--navy)">Official page</a></td>
+        <td>${p.pr_url ? `<a href="${esc(p.pr_url)}" target="_blank" rel="noopener" style="color:var(--navy);font-weight:600">${WORD[p.status]}</a>` : esc(WORD[p.status] || p.status)}</td></tr>`).join("") + `</table>`;
   }
 
   // start: try the list; a 401 shows the sign-in screen

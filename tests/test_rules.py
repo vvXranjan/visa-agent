@@ -85,3 +85,19 @@ def test_plan_lists_official_sources_first(brain):
                                       "depart": "2027-05-01", "return": "2027-05-06", "today": "2026-12-07"})
     a = DiscoveryEngine(brain).run(req).authorisations[0]
     assert a.sources and a.sources[0].official and "gov.uk" in a.sources[0].url
+
+
+def test_rule_files_have_no_accidental_yaml_keys():
+    """An unquoted comma inside a {flow: mapping} silently creates extra keys (this once cut a
+    Vietnam document label short). Every document and fee must have only known keys."""
+    import yaml
+    from pathlib import Path
+    allowed_doc = {"id", "label", "when", "detail"}
+    allowed_fee = {"label", "amount", "currency", "applies_to", "note"}
+    for p in (Path(__file__).resolve().parents[1] / "rules" / "corridors").glob("*.yaml"):
+        data = yaml.safe_load(p.read_text())
+        for o in data["options"]:
+            for d in o.get("documents", []):
+                assert set(d) <= allowed_doc, (p.name, d)
+            for f in o.get("fees", []):
+                assert set(f) <= allowed_fee, (p.name, f)

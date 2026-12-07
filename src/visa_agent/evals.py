@@ -244,13 +244,63 @@ def run_vision(today: date, n: int = 10, seed: int = 5, reader: Optional[Callabl
     return suite
 
 
+# ---------- 5. rules agent ----------
+
+def _matches(edit, want: dict) -> bool:
+    if edit.op != want["op"] or edit.option_id != want.get("option_id"):
+        return False
+    if "amount" in want and (edit.amount is None or abs(edit.amount - want["amount"]) > 1e-9):
+        return False
+    if "applies_to" in want and edit.applies_to != want["applies_to"]:
+        return False
+    if "value" in want and edit.value != want["value"]:
+        return False
+    if "label_has" in want and want["label_has"].lower() not in (edit.label or "").lower():
+        return False
+    return True
+
+
+def run_rules_agent(root: Path, model=None) -> Suite:
+    """Per case: did the agent (after the verifier) propose every expected edit, and nothing else?"""
+    from .rules_brain import agent
+    spec = yaml.safe_load((root / "evals" / "rule_changes.yaml").read_text())
+    name = "rules-agent" if model is None else "rules-agent-model"
+    suite = Suite(name)
+    t0 = time.perf_counter()
+    tp = fp = fn = blocked = 0
+    for case in spec["cases"]:
+        p = agent.run(case["corridor"], case["old"], case["new"], case["url"], rules_dir=root / "rules", model=model)
+        got = [e for e in p.edits if e.ok and e.op != "flag_for_expert"]
+        want = case["expect"]
+        found = [w for w in want if any(_matches(e, w) for e in got)]
+        extra = [e for e in got if not any(_matches(e, w) for w in want)]
+        tp, fn, fp = tp + len(found), fn + len(want) - len(found), fp + len(extra)
+        blocked += len([e for e in p.edits if not e.ok])
+        suite.add(f"{case['id']}-found", len(found) == len(want),
+                  f"found {len(found)}/{len(want)}" + (f"; proposed {[e.describe() for e in got]}" if len(found) < len(want) else ""))
+        suite.add(f"{case['id']}-nothing-else", not extra,
+                  "no wrong edits" if not extra else "wrong edits: " + "; ".join(e.describe() for e in extra))
+        suite.raw.append({"case": case["id"], "proposed": [e.describe() for e in p.edits],
+                          "accepted": [e.describe() for e in got], "dropped": [(e.op, e.rejected_because) for e in p.edits if not e.ok]})
+    suite.seconds = time.perf_counter() - t0
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    who = "rule-based baseline (no model)" if model is None else f"model {model.name}"
+    suite.note = (f"Proposals by {who}, after the verifier. Edit precision {precision:.0%}, recall {recall:.0%}; "
+                  f"{blocked} suggestions dropped by the verifier.")
+    return suite
+
+
 # ---------- report ----------
 
-def run_all(brain, root: Path, today: Optional[date] = None, vision_reader=None) -> list[Suite]:
+def run_all(brain, root: Path, today: Optional[date] = None, vision_reader=None, text_model=None) -> list[Suite]:
     today = today or date(2026, 12, 7)
     docs, repair = run_documents(today)
-    return [run_discovery(brain, root / "evals" / "discovery_cases.yaml"), docs, run_language(today),
-            repair, run_vision(today, reader=vision_reader)]
+    suites = [run_discovery(brain, root / "evals" / "discovery_cases.yaml"), docs, run_language(today),
+              repair, run_vision(today, reader=vision_reader), run_rules_agent(root)]
+    if text_model is not None:
+        suites.append(run_rules_agent(root, model=text_model))
+    return suites
 
 
 def report(suites: list[Suite]) -> str:

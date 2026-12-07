@@ -52,7 +52,13 @@ def _docs(path: Optional[Path]):
     return JsonDoc("rules_watch", path), JsonDoc("rules_watch_report", path.parent / "rules_watch_report.json")
 
 
-def run(brain: RulesBrain, fetch: Fetch = fetch_url, path: Optional[Path] = None) -> list[dict]:
+TEXT_KEEP = 200_000      # characters of page text kept, so the rules agent can see what changed
+
+OnChange = Callable[[str, str, str, list[str]], None]   # (url, old_text, new_text, corridor ids@versions)
+
+
+def run(brain: RulesBrain, fetch: Fetch = fetch_url, path: Optional[Path] = None,
+        on_change: Optional[OnChange] = None) -> list[dict]:
     snap_doc, report_doc = _docs(path)
     old = snap_doc.load({})
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -93,8 +99,13 @@ def run(brain: RulesBrain, fetch: Fetch = fetch_url, path: Optional[Path] = None
                 row["status"] = "changed"
                 row["previous_check"] = prev.get("checked_at")
                 row["length_change"] = len(text) - prev.get("length", 0)
-            new_snap[url] = {"hash": digest, "checked_at": now, "length": len(text),
+            new_snap[url] = {"hash": digest, "checked_at": now, "length": len(text), "text": text[:TEXT_KEEP],
                              "last_changed": now if row["status"] in ("new", "changed") else (prev or {}).get("last_changed", now)}
+            if row["status"] == "changed" and on_change is not None and prev.get("text"):
+                try:
+                    on_change(url, prev["text"], text[:TEXT_KEEP], meta["corridors"])
+                except Exception as e:     # the agent failing must not stop the watcher
+                    row["agent_error"] = str(e)[:200]
         except Exception as e:   # network errors, 403s: report, keep the old snapshot
             row["status"] = "error"
             row["error"] = str(e)[:200]

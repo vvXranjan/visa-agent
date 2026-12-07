@@ -18,6 +18,7 @@ dependencies = [
     "psycopg-pool>=3.2",
     "pypdfium2>=4.30",           # renders PDF pages for the vision model
     "mcp>=2.3",                  # Model Context Protocol server (visa-agent-mcp, /mcp)
+    "ruamel.yaml>=0.18",         # rules agent: edit rule files keeping comments and layout
 ]
 
 [project.optional-dependencies]

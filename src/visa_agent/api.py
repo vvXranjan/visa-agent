@@ -595,6 +595,13 @@ def expert_rules() -> dict:
     return {"corridors": sorted(corridors, key=lambda c: c["id"]), "watch": watcher.last_report()}
 
 
+@app.get("/expert/rule-proposals", dependencies=[Depends(require_expert)])
+def expert_rule_proposals() -> list[dict]:
+    """What the rules agent proposed after official pages changed (newest first)."""
+    from .rules_brain.agent import saved_proposals
+    return [{k: v for k, v in p.items() if k != "new_yaml"} | {"has_file": bool(p.get("new_yaml"))} for p in saved_proposals()]
+
+
 @app.post("/expert/rules/check", dependencies=[Depends(require_expert)])
 def expert_rules_check() -> dict:
     from .rules_brain import watcher
@@ -623,8 +630,12 @@ def _job(name: str) -> dict:
         from .journey import reminders
         return {"reminders_sent": reminders.run(get_chat(), send=whatsapp.send_text)}
     if name == "watch-rules":
-        from .rules_brain import watcher
-        report = watcher.run(get_brain())
+        from .llm.openai_compat import TextModel
+        from .rules_brain import agent, watcher
+        from .rules_brain.loader import default_rules_dir
+        model = TextModel.from_env()
+        report = watcher.run(get_brain(), on_change=lambda url, old, new, cs: agent.handle_change(
+            url, old, new, cs, rules_dir=default_rules_dir(), model=model, open_pull_request=True))
         return {"pages": len(report), "changed": sum(r["status"] == "changed" for r in report),
                 "errors": sum(r["status"] == "error" for r in report)}
     if name == "purge":

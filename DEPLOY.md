@@ -37,6 +37,7 @@ Everything personal is still encrypted with Fernet before it reaches Postgres.
    | `VISA_AGENT_EXPERT_TOKEN` | a long random string (expert desk access code) |
    | `CRON_SECRET` | a long random string |
    | `VISA_AGENT_STRICT_RULES` | `0` until a visa expert approves the rules, then `1` |
+   | `GITHUB_TOKEN`, `GITHUB_REPO` | optional: the daily rules agent opens pull requests with proposed rule edits (fine-grained token, this repo only, Contents + Pull requests read/write) |
    | `VISA_AGENT_DEMO` | `1` to keep the public demo (sample documents), `0` to turn it off |
    | `VISA_AGENT_VISION_URL`, `VISA_AGENT_VISION_MODEL` | optional: your own open-source vision model server |
    | `WHATSAPP_*`, `ANTHROPIC_API_KEY` | optional |

@@ -50,11 +50,11 @@
     "failed": [
       {
         "case": "vision-passport-0-verified",
-        "detail": "check digits failed; printed passport number differs from the strip; check digits failed"
+        "detail": "check digits failed; printed passport number differs from the strip"
       },
       {
         "case": "vision-passport-3-verified",
-        "detail": "check digits failed; printed passport number differs from the strip; check digits failed"
+        "detail": "check digits failed; printed passport number differs from the strip"
       },
       {
         "case": "vision-passport-5-read",
@@ -73,5 +73,32 @@
         "detail": "printed passport number differs from the strip"
       }
     ]
+  },
+  "rules-agent": {
+    "passed": 24,
+    "total": 28,
+    "failed": [
+      {
+        "case": "gb-new-document-found",
+        "detail": "found 0/1; proposed []"
+      },
+      {
+        "case": "schengen-fee-rise-adult-and-child-found",
+        "detail": "found 0/2; proposed []"
+      },
+      {
+        "case": "us-mrv-fee-found",
+        "detail": "found 0/1; proposed []"
+      },
+      {
+        "case": "ae-voa-fee-found",
+        "detail": "found 0/1; proposed []"
+      }
+    ]
+  },
+  "rules-agent-model": {
+    "passed": 28,
+    "total": 28,
+    "failed": []
   }
 }

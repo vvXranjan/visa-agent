@@ -9,3 +9,4 @@ data/
 .env
 .hypothesis/
 evals/vision_samples.json
+evals/proposal-*.yaml

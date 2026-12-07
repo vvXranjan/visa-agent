@@ -23,7 +23,7 @@ options:
     documents:
       - {id: passport, label: Passport data page}
       - {id: photo, label: Photo}
-      - {id: itinerary, label: Entry and exit port, dates, address in Vietnam}
+      - {id: itinerary, label: "Entry and exit port, dates, address in Vietnam"}
     notes:
       - "Stay length and fee to be confirmed from the official portal. Do not quote numbers until approved."
 
