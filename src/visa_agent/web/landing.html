@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visa Agent: your visa, worked out and checked</title>
+<meta name="description" content="Tell us your trip. Get the exact visa, cost and dates, then upload your documents. A visa expert checks your file before it goes in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1b2a4a; --navy-2: #24385f; --navy-3: #2e4675; --gold: #c9a44c; --gold-soft: #f3ecd8;
+    --paper: #eef2f5; --sheet: #fff; --ink: #13203a; --muted: #5d6a7e; --rule: #d6dde6;
+    --go: #1e7f55; --care: #b7791f; --stop: #c2362f;
+    --serif: "Young Serif", Georgia, serif; --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Space Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+  body { margin: 0; font-family: var(--sans); color: var(--ink); background: var(--paper); font-size: 16px; line-height: 1.55; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  .nav { background: var(--navy); color: #fff; }
+  .nav .wrap { display: flex; align-items: center; gap: 22px; height: 68px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-size: 20px; }
+  .emblem { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--gold); display: grid; place-items: center; }
+  .nav nav { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  .nav nav a { text-decoration: none; color: #c9d2e2; }
+  .nav nav a:hover { color: #fff; }
+  .cta { display: inline-block; background: var(--gold); color: var(--navy); text-decoration: none; font-weight: 700; border-radius: 12px; padding: 10px 18px; border: 0; cursor: pointer; }
+  .cta:hover { background: #d6b25c; }
+  .ghost-cta { display: inline-block; color: #fff; text-decoration: none; font-weight: 600; border: 1.5px solid rgba(255,255,255,.35); border-radius: 12px; padding: 9px 16px; }
+  @media (max-width: 760px) { .nav nav { display: none; } .nav .cta { margin-left: auto; padding: 8px 14px; } }
+
+  /* hero */
+  .hero { background: var(--navy); color: #fff; padding: 56px 0 120px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; inset: auto -10% -60% -10%; height: 90%; border-top: 1.5px dashed rgba(201,164,76,.35); border-radius: 50%; }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; position: relative; z-index: 1; }
+  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-bottom: 90px; } }
+  .hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5.4vw, 62px); line-height: 1.04; margin: 0 0 18px; letter-spacing: -.5px; }
+  .hero p.sub { color: #c9d2e2; font-size: 18px; max-width: 34em; margin: 0 0 26px; }
+  .ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; color: #dfe6f1; }
+  .ticks li { display: flex; gap: 10px; align-items: flex-start; }
+  .ticks svg { flex-shrink: 0; margin-top: 4px; }
+
+  /* boarding pass search: the one loud thing */
+  .pass { background: var(--sheet); color: var(--ink); border-radius: 18px; box-shadow: 0 24px 60px rgba(4,10,30,.35); overflow: hidden; transform: rotate(-1.2deg); }
+  .pass-head { background: var(--gold); color: var(--navy); padding: 10px 20px; display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
+  .pass-head span:last-child { font-family: var(--mono); font-weight: 400; }
+  .pass-body { padding: 20px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px 14px; align-items: end; }
+  .city .label { font-size: 12.5px; color: var(--muted); }
+  .city .code { font-family: var(--serif); font-size: 44px; line-height: 1; color: var(--navy); }
+  .city .name { font-size: 13.5px; color: var(--muted); }
+  .plane { align-self: center; color: var(--gold); }
+  .to { position: relative; }
+  .to input { width: 100%; border: 0; border-bottom: 2px solid var(--rule); font-family: var(--serif); font-size: 26px; color: var(--navy); padding: 2px 0 4px; outline: none; background: transparent; }
+  .to input:focus { border-color: var(--navy); }
+  .to input::placeholder { color: #aab4c2; }
+  .suggest { position: absolute; top: 100%; left: 0; right: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.12); margin-top: 6px; z-index: 5; max-height: 260px; overflow-y: auto; }
+  .suggest button { display: flex; justify-content: space-between; width: 100%; text-align: left; border: 0; background: none; padding: 10px 14px; cursor: pointer; font-size: 15px; }
+  .suggest button:hover, .suggest button.on { background: var(--paper); }
+  .suggest small { color: var(--muted); }
+  .chosen { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; min-height: 4px; }
+  .chosen span { background: var(--paper); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+  .chosen button { border: 0; background: var(--rule); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+  .perf { border-top: 2px dashed var(--rule); margin: 0 18px; position: relative; }
+  .perf::before, .perf::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--navy); }
+  .perf::before { left: -28px; } .perf::after { right: -28px; }
+  .pass-foot { padding: 16px 20px 20px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  @media (max-width: 520px) { .pass-foot { grid-template-columns: 1fr 1fr; } .pass-foot .cta { grid-column: 1 / -1; } }
+  .pass-foot label { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .pass-foot input { border: 1.5px solid var(--rule); border-radius: 10px; padding: 9px 10px; background: var(--sheet); }
+  .pass-foot .cta { background: var(--navy); color: #fff; padding: 12px 18px; }
+  .pass-foot .cta:hover { background: var(--navy-3); }
+  .mrz { font-family: var(--mono); font-size: 11.5px; letter-spacing: 1.6px; color: #8a96a8; background: #f6f8fa; padding: 8px 20px; white-space: nowrap; overflow: hidden; }
+
+  /* sections */
+  section.block { padding: 84px 0; }
+  .kicker { color: var(--gold); font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.6vw, 42px); line-height: 1.1; margin: 0 0 14px; color: var(--navy); }
+  .lead { color: var(--muted); font-size: 17px; max-width: 40em; margin: 0 0 36px; }
+
+  .fact { background: var(--sheet); margin-top: -64px; position: relative; z-index: 2; border-radius: 18px; padding: 26px 28px; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; box-shadow: 0 10px 30px rgba(19,32,58,.08); }
+  .fact b { font-family: var(--serif); font-weight: 400; font-size: 30px; color: var(--stop); line-height: 1.1; max-width: 7em; }
+  .fact p { margin: 0; color: var(--ink); font-size: 17px; }
+  .fact small { color: var(--muted); display: block; margin-top: 4px; font-size: 13px; }
+  @media (max-width: 640px) { .fact { grid-template-columns: 1fr; } }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: s; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--sheet); border-radius: 16px; padding: 22px; position: relative; }
+  .step .n { font-family: var(--serif); font-size: 15px; color: var(--navy); width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--gold); display: grid; place-items: center; margin-bottom: 14px; }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+  .step .who { display: inline-block; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--navy-2); background: var(--paper); border-radius: 999px; padding: 3px 10px; }
+
+  .dests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .dests { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .dests { grid-template-columns: 1fr; } }
+  .dest { background: var(--sheet); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; border: 1.5px solid transparent; transition: border-color .15s; }
+  .dest:hover { border-color: var(--navy); }
+  .dest .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .dest .cc { font-family: var(--serif); font-size: 30px; color: var(--navy); }
+  .badge { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; }
+  .badge.e_visa, .badge.visa_on_arrival { background: #e4efe9; color: var(--go); }
+  .badge.embassy_visa { background: var(--gold-soft); color: #6b5212; }
+  .badge.visa_free { background: #e7ecf6; color: var(--navy-2); }
+  .dest h3 { margin: 0; font-size: 17px; }
+  .dest .meta { color: var(--muted); font-size: 14px; }
+  .dest .go { margin-top: auto; padding-top: 10px; font-weight: 600; color: var(--navy); font-size: 14.5px; }
+  .note { color: var(--muted); font-size: 13.5px; margin-top: 16px; }
+
+  .trust { background: var(--navy); color: #fff; }
+  .trust h2 { color: #fff; }
+  .trust .lead { color: #c9d2e2; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .col { border-radius: 16px; padding: 24px; }
+  .col.do { background: var(--navy-2); }
+  .col.dont { background: transparent; border: 1.5px dashed rgba(255,255,255,.3); }
+  .col h3 { margin: 0 0 12px; font-family: var(--serif); font-weight: 400; font-size: 22px; }
+  .col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .col li { display: flex; gap: 10px; color: #dfe6f1; }
+  .col li svg { flex-shrink: 0; margin-top: 4px; }
+
+  .faq details { background: var(--sheet); border-radius: 14px; padding: 0 22px; margin-bottom: 10px; }
+  .faq summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-family: var(--serif); font-size: 22px; color: var(--gold); line-height: 1; }
+  .faq details[open] summary::after { content: "−"; }
+  .faq details p { margin: 0 0 18px; color: var(--muted); max-width: 60em; }
+
+  .final { text-align: center; padding: 70px 0 84px; }
+  .final h2 { margin-bottom: 18px; }
+  footer { background: var(--navy); color: #9fabc0; font-size: 14px; padding: 28px 0; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
+  footer a { color: #c9d2e2; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Visa Agent home">
+      <span class="emblem" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5M12 3.5C9.4 5.9 8.1 8.7 8.1 12s1.3 6.1 3.9 8.5"/></svg></span>
+      Visa Agent
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#destinations">Destinations</a>
+      <a href="#trust">Your data</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <a class="cta" href="/app">Open my visa file</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Tell us your trip. We'll sort out the visa.</h1>
+      <p class="sub">Get the exact visa, the cost and the dates to apply in two minutes. Then we check every document, and a visa expert approves your file before it goes in.</p>
+      <ul class="ticks">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Rules for each country, linked to the official source</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Every document checked before you apply</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>English or Hindi, on the web or WhatsApp</li>
+      </ul>
+    </div>
+
+    <form class="pass" id="search" autocomplete="off" aria-label="Check the visa for your trip">
+      <div class="pass-head"><span>VISA CHECK</span><span>IND · PASSPORT</span></div>
+      <div class="pass-body">
+        <div class="city"><div class="label">From</div><div class="code">IN</div><div class="name">India</div></div>
+        <svg class="plane" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg>
+        <div class="city to"><div class="label">To</div>
+          <input id="dest" placeholder="Where to?" aria-label="Destination country" role="combobox" aria-expanded="false" aria-controls="suggest">
+          <div class="suggest" id="suggest" hidden role="listbox"></div>
+        </div>
+        <div class="chosen" id="chosen" aria-live="polite"></div>
+      </div>
+      <div class="perf"></div>
+      <div class="pass-foot">
+        <label>Leaving<input type="date" id="depart" required></label>
+        <label>Returning<input type="date" id="ret" required></label>
+        <button class="cta" type="submit">Check my visa</button>
+      </div>
+      <div class="mrz" id="mrz">P&lt;INDVISA&lt;CHECK&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+    </form>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="fact">
+    <b>Why files fail</b>
+    <p>Most visa refusals come down to the file: weak proof of money, a missing document, or a plan that doesn't add up. We check all three before anything goes in.</p>
+  </div>
+</div>
+
+<section class="block" id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Four steps from "I'm going" to "visa in hand"</h2>
+    <p class="lead">You do two things: answer a few questions and send your documents. We do the rest, and we tell you what's happening at every step.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Tell us your trip</h3><p>Where, when, why, and a few details about you. We work out the exact visa, where to apply, the fees and the dates.</p><span class="who">You, 2 minutes</span></div>
+      <div class="step"><div class="n">2</div><h3>Send your documents</h3><p>One at a time, from your phone. We read your passport and bank statement, check your photo, and tell you at once if something needs fixing.</p><span class="who">You, about 30 minutes</span></div>
+      <div class="step"><div class="n">3</div><h3>An expert checks your file</h3><p>A visa expert reviews every document and approves the file. We prepare your cover letter, itinerary and form details.</p><span class="who">Us</span></div>
+      <div class="step"><div class="n">4</div><h3>Appointment and tracking</h3><p>We alert you when appointments open in your city, then track your application until your passport is back.</p><span class="who">Us, with you</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="destinations" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker">Destinations</p>
+    <h2>Where we can help today</h2>
+    <p class="lead">Fees and timings come straight from our rules. Government fees are paid to the government or visa centre, not to us.</p>
+    <div class="dests" id="dests"></div>
+    <p class="note">Going somewhere else? Start anyway: a visa expert will tell you what you need.</p>
+  </div>
+</section>
+
+<section class="block trust" id="trust">
+  <div class="wrap">
+    <p class="kicker">Your data and your application</p>
+    <h2>Straight with you, careful with your documents</h2>
+    <p class="lead">A visa file holds your passport and bank statements. Here is exactly how we treat them, and the shortcuts we refuse to take.</p>
+    <div class="cols">
+      <div class="col do"><h3>What we do</h3><ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Encrypt every file before it is stored.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Show your documents only to our visa experts.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Delete everything 30 days after your case closes, or at once when you ask.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Have a person approve every file before it is submitted.</li>
+      </ul></div>
+      <div class="col dont"><h3>What we never do</h3><ul>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6a19b" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Promise approval. Only the consulate decides.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6a19b" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Use bots to grab appointments or sell slots. Appointments are free; you book your own.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6a19b" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Make dummy tickets or edit documents.</li>
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e6a19b" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Handle work visas tied to job offers abroad.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="block faq" id="faq">
+  <div class="wrap">
+    <p class="kicker">Questions</p>
+    <h2>Before you start</h2>
+    <details><summary>Do you guarantee my visa?</summary><p>No one can. The consulate decides. What we promise is a complete file that matches the rules, checked by a visa expert, submitted on time.</p></details>
+    <details><summary>Can you get me an earlier appointment?</summary><p>We can't create appointments. Our team watches the official visa centre sites and alerts you the moment one opens in your city. You book it yourself with your own account, which keeps your application safe. Be careful of anyone selling "guaranteed" slots.</p></details>
+    <details><summary>What do I pay?</summary><p>Government and visa centre fees are shown in your visa plan and are paid directly to them. Our service fee is confirmed with you before we start your documents.</p></details>
+    <details><summary>Is my data safe?</summary><p>Every file is encrypted before it is stored, only our visa experts see it, and it is deleted 30 days after your case closes. You can delete everything sooner from your visa file or by typing DELETE MY DATA.</p></details>
+    <details><summary>Which passports and countries do you cover?</summary><p>Indian passports, for the destinations listed above. For anywhere else, start anyway and a visa expert will tell you what you need.</p></details>
+    <details><summary>Can I do this on WhatsApp, or in Hindi?</summary><p>Yes. The same assistant works on WhatsApp and in Hindi. On this website, open the assistant and type HINDI.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Where are you flying next?</h2>
+    <a class="cta" href="/app" style="font-size:17px;padding:14px 26px">Check my visa</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Visa Agent. Guidance from our rules, checked by visa experts. Not a government service.</span>
+    <a href="/app#status">Delete my data</a>
+    <a href="/expert">Expert desk</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const KIND = {e_visa: "e-Visa", visa_on_arrival: "On arrival", embassy_visa: "Visa centre", visa_free: "No visa"};
+  let countries = [], chosen = [], active = -1;
+
+  // dates: sensible defaults one and two months out
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const t = new Date(); const d1 = new Date(t); d1.setDate(t.getDate() + 60); const d2 = new Date(d1); d2.setDate(d1.getDate() + 7);
+  $("depart").min = iso(t); $("ret").min = iso(t); $("depart").value = iso(d1); $("ret").value = iso(d2);
+  $("depart").addEventListener("change", () => { if ($("ret").value < $("depart").value) $("ret").value = $("depart").value; $("ret").min = $("depart").value; });
+
+  fetch("/countries").then((r) => r.json()).then((c) => { countries = c; });
+  fetch("/destinations").then((r) => r.json()).then((rows) => {
+    $("dests").innerHTML = rows.map((d) => `
+      <a class="dest" href="/app?to=${encodeURIComponent(d.code === "SCHENGEN" ? "FR" : d.code)}">
+        <div class="top"><span class="cc">${esc(d.code === "SCHENGEN" ? "EU" : d.code)}</span><span class="badge ${esc(d.kind)}">${esc(KIND[d.kind] || d.kind)}</span></div>
+        <h3>${esc(d.name)}</h3>
+        <div class="meta">${d.kind === "visa_free" ? "No visa needed for Indians" : esc(d.visa)}</div>
+        <div class="meta">${d.fee ? "Government fee " + esc(d.fee) : ""}${d.fee && d.processing_days ? ". " : ""}${d.processing_days ? "About " + d.processing_days + " days to decide" : ""}</div>
+        <span class="go">${d.code === "SCHENGEN" ? "Check a Europe trip" : "Check this trip"}</span>
+      </a>`).join("");
+  });
+
+  function renderChosen() {
+    $("chosen").innerHTML = chosen.map((c, i) => `<span>${esc(c.name)}<button type="button" data-i="${i}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("");
+    $("chosen").querySelectorAll("button").forEach((b) => b.onclick = () => { chosen.splice(+b.dataset.i, 1); renderChosen(); });
+    const codes = chosen.map((c) => c.code).join("<") || "CHECK";
+    $("mrz").textContent = ("P<INDVISA<" + codes + "<<" + ($("depart").value || "").replaceAll("-", "").slice(2)).padEnd(80, "<");
+  }
+
+  function showSuggest() {
+    const q = $("dest").value.trim().toLowerCase();
+    const box = $("suggest");
+    if (!q) { box.hidden = true; $("dest").setAttribute("aria-expanded", "false"); return; }
+    const hits = countries.filter((c) => c.name.toLowerCase().includes(q) && !chosen.some((x) => x.code === c.code)).slice(0, 7);
+    active = hits.length ? 0 : -1;
+    box.innerHTML = hits.map((c, i) => `<button type="button" role="option" data-code="${esc(c.code)}" class="${i === 0 ? "on" : ""}">${esc(c.name)}<small>${c.schengen ? "Schengen" : c.covered ? "" : "expert help"}</small></button>`).join("")
+      || `<button type="button" disabled>No match. Try the country name.</button>`;
+    box.hidden = false; $("dest").setAttribute("aria-expanded", "true");
+    box.querySelectorAll("button[data-code]").forEach((b) => b.onclick = () => pick(b.dataset.code));
+  }
+  function pick(code) {
+    const c = countries.find((x) => x.code === code);
+    if (c) chosen.push(c);
+    $("dest").value = ""; $("suggest").hidden = true; renderChosen(); $("dest").focus();
+  }
+  $("dest").addEventListener("input", showSuggest);
+  $("dest").addEventListener("keydown", (e) => {
+    const opts = [...$("suggest").querySelectorAll("button[data-code]")];
+    if (e.key === "ArrowDown" && opts.length) { e.preventDefault(); active = (active + 1) % opts.length; }
+    else if (e.key === "ArrowUp" && opts.length) { e.preventDefault(); active = (active - 1 + opts.length) % opts.length; }
+    else if (e.key === "Enter" && opts.length && $("dest").value.trim()) { e.preventDefault(); pick(opts[Math.max(0, active)].dataset.code); return; }
+    else return;
+    opts.forEach((o, i) => o.classList.toggle("on", i === active));
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".to")) $("suggest").hidden = true; });
+
+  $("search").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!chosen.length) { $("dest").focus(); $("dest").placeholder = "Pick a country first"; return; }
+    const q = new URLSearchParams({to: chosen.map((c) => c.code).join(","), depart: $("depart").value, ret: $("ret").value});
+    location.href = "/app?" + q.toString();
+  });
+  renderChosen();
+})();
+</script>
+</body>
+</html>

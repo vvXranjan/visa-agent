@@ -1,0 +1,35 @@
+id: in-vn
+version: 1
+nationality: IN
+destination: VN
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 6     # expert to confirm
+  min_blank_pages: 2
+
+options:
+  - id: vn-evisa
+    kind: e_visa
+    name: Vietnam e-visa
+    purposes: [tourism, business]
+    channel: "Official Vietnam immigration e-visa portal"
+    fees: []                  # sources conflict; fill from the official portal before launch
+    timing:
+      processing_days_typical: 5
+      recommended_submit_days_before: 30   # ops choice; processing time above is an ops estimate
+      latest_submit_days_before: 10  # ops buffer
+    documents:
+      - {id: passport, label: Passport data page}
+      - {id: photo, label: Photo}
+      - {id: itinerary, label: Entry and exit port, dates, address in Vietnam}
+    notes:
+      - "Stay length and fee to be confirmed from the official portal. Do not quote numbers until approved."
+
+sources:
+  - url: https://evisa.gov.vn/
+    title: Vietnam official e-visa portal (to verify)
+  - url: https://bajajfinserv.in/insurance/e-visa-countries-for-indians
+    title: E-visa countries for Indians (secondary, may be outdated)
+    checked_on: 2026-12-06

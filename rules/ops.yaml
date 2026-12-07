@@ -1,0 +1,19 @@
+# Operational assumptions. These are NOT legal rules: they are our team's
+# current estimates and must be updated from real case data every week.
+assumed_slot_wait_days:
+  SCHENGEN: 30     # peak season can be 45-60 days at some centres (2026 reports)
+  GB: 10
+  US: 300          # B1/B2 interview waits up to ~12 months at some Indian posts
+  default: 0
+
+# Destinations whose consulate refusal rate for Indian applicants is at or above
+# this percent get a risk warning.
+high_refusal_rate_pct: 25
+
+# Suggested money in the account per night of the trip (INR). TEAM ESTIMATE,
+# not a consulate rule: replace with each consulate's published amount after
+# expert review. Used only to warn, never to block.
+suggested_funds_per_day_inr:
+  SCHENGEN: 6000
+  GB: 6000
+  default: null

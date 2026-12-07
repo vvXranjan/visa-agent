@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes: ["visa-data:/data"]
+    restart: unless-stopped
+  # Daily jobs: rules watcher, reminders, data purge. Same image, same data.
+  jobs:
+    build: .
+    env_file: .env
+    volumes: ["visa-data:/data"]
+    restart: unless-stopped
+    command: >
+      sh -c "while true; do
+               visa-agent tick;
+               visa-agent watch-rules;
+               visa-agent purge --days 30;
+               sleep 3600;
+             done"
+volumes:
+  visa-data:

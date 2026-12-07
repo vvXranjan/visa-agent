@@ -1,0 +1,40 @@
+id: in-jp
+version: 1
+nationality: IN
+destination: JP
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 0     # expert to confirm
+  min_blank_pages: 1
+
+options:
+  - id: jp-evisa
+    kind: e_visa
+    name: Japan e-visa (single entry, short stay)
+    max_stay_days: 90
+    purposes: [tourism]
+    channel: "Japan e-visa via accredited agency / Ministry of Foreign Affairs e-visa system"
+    fees:
+      - {label: Visa fee, amount: 500, currency: INR, applies_to: all, note: "Reported figure. Expert to confirm."}
+    timing:
+      processing_days_typical: 5
+      recommended_submit_days_before: 30   # ops choice; processing time above is an ops estimate
+      latest_submit_days_before: 14  # ops buffer
+    documents:
+      - {id: passport, label: Passport}
+      - {id: photo, label: Photo}
+      - {id: itinerary, label: Itinerary}
+      - {id: return_ticket, label: Flight booking (e-visa is for air travel only)}
+      - {id: bank_statement, label: Bank statement}
+      - {id: itr, label: Income tax returns, when: "employment in [salaried, self_employed, business_owner]"}
+    notes:
+      - "Introduced for Indians from 1 Apr 2024. Valid only for entry by air."
+
+sources:
+  - url: https://godigit.com/international-travel-insurance/visa/e-visa-countries-for-indians.amp.html
+    title: Japan e-visa for Indians (reported)
+    checked_on: 2026-12-06
+  - url: https://www.mofa.go.jp/j_info/visit/visa/visaonline.html
+    title: MOFA Japan eVISA (official, to verify)

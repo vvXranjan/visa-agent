@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visa Agent · Expert desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1b2a4a; --navy-2: #24385f; --gold: #c9a44c; --paper: #eef2f5; --sheet: #fff;
+    --ink: #13203a; --muted: #5d6a7e; --rule: #d6dde6; --go: #1e7f55; --care: #b7791f; --stop: #c2362f; --expert: #6a4fb3;
+    --serif: "Young Serif", Georgia, serif; --sans: "Figtree", system-ui, -apple-system, sans-serif; --mono: "Space Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--paper); font-size: 14.5px; line-height: 1.45; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* login */
+  .login { min-height: 100vh; display: grid; place-items: center; background: var(--navy); }
+  .login form { background: var(--sheet); border-radius: 16px; padding: 28px; width: min(380px, 92vw); }
+  .login h1 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 6px; color: var(--navy); }
+  .login p { color: var(--muted); margin: 0 0 18px; }
+  .login input { width: 100%; border: 1.5px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .login .err { color: var(--stop); min-height: 20px; font-size: 13.5px; }
+
+  .primary { border: 0; background: var(--navy); color: #fff; border-radius: 12px; padding: 11px 16px; font-weight: 600; cursor: pointer; }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .ghost { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 500; }
+  .ghost:hover { border-color: var(--navy); }
+  .good { border: 0; background: var(--go); color: #fff; border-radius: 10px; padding: 7px 12px; font-weight: 600; cursor: pointer; }
+  .bad { border: 1.5px solid var(--stop); background: var(--sheet); color: var(--stop); border-radius: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+
+  /* desk layout */
+  .desk { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100vh; }
+  .side { background: var(--navy); color: #fff; display: flex; flex-direction: column; min-height: 0; }
+  .side-head { padding: 18px 18px 12px; display: flex; align-items: center; gap: 10px; }
+  .side-head h1 { font-family: var(--serif); font-weight: 400; font-size: 20px; margin: 0; flex: 1; }
+  .side-head button { background: transparent; border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+  .me { padding: 0 18px 12px; }
+  .me label { font-size: 12.5px; color: #b9c3d6; display: block; margin-bottom: 4px; }
+  .me input { width: 100%; background: var(--navy-2); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 8px 10px; }
+  .filters { display: flex; gap: 6px; padding: 0 18px 10px; flex-wrap: wrap; }
+  .filters button { background: transparent; border: 1px solid rgba(255,255,255,.25); color: #dfe6f1; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+  .filters button.on { background: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 600; }
+  .list { overflow-y: auto; flex: 1; padding: 0 10px 18px; }
+  .row { width: 100%; text-align: left; background: transparent; border: 0; color: #fff; border-radius: 12px; padding: 11px 12px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+  .row:hover { background: var(--navy-2); }
+  .row.on { background: #2e4675; }
+  .row .who { font-weight: 600; }
+  .row .meta { grid-column: 1 / -1; font-size: 12.5px; color: #b9c3d6; }
+  .empty-list { color: #b9c3d6; padding: 14px; font-size: 13.5px; }
+
+  .state { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; align-self: start; }
+  .state.in_review { background: var(--gold); color: var(--navy); }
+  .state.collecting { background: #3a527f; color: #dfe6f1; }
+  .state.ready_to_file, .state.slot_booked, .state.submitted, .state.biometrics_done { background: #2f6f9f; color: #fff; }
+  .state.more_info_requested { background: var(--care); color: #fff; }
+  .state.approved, .state.delivered { background: var(--go); color: #fff; }
+  .state.refused { background: var(--stop); color: #fff; }
+  .state.closed { background: #6b7688; color: #fff; }
+  .tabs { display: flex; gap: 4px; padding: 0 18px 12px; }
+  .tabs button { font-size: 13px; flex: 1; background: transparent; border: 0; border-bottom: 2px solid rgba(255,255,255,.15); color: #b9c3d6; padding: 6px 0; cursor: pointer; font-weight: 600; }
+  .tabs button.on { color: #fff; border-color: var(--gold); }
+  .wide { padding: 22px 26px 60px; max-width: 1100px; }
+  .wide h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--navy); margin: 0 0 4px; }
+  .wide .lead { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--sheet); border-radius: 12px; overflow: hidden; }
+  .tbl th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 10px 12px; background: #f6f8fa; }
+  .tbl td { padding: 9px 12px; border-top: 1px solid var(--rule); vertical-align: top; }
+  .formrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; background: var(--sheet); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+  .formrow label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .formrow input, .formrow select, .inp { border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 10px; background: var(--sheet); min-width: 0; }
+  .fields td input { width: 100%; border: 1.5px solid var(--rule); border-radius: 8px; padding: 6px 8px; }
+  .fields td input.missing { border-color: var(--stop); background: #fff7f6; }
+  .fields .src { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .letter { width: 100%; min-height: 360px; border: 1.5px solid var(--rule); border-radius: 10px; padding: 12px; font-family: var(--sans); font-size: 13.5px; line-height: 1.55; }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .linkbtn { color: var(--navy); font-weight: 600; }
+  .status-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .status-btns button { border: 1.5px solid var(--navy); background: var(--sheet); color: var(--navy); border-radius: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+  .status-btns button:hover { background: var(--navy); color: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--sheet); border-radius: 14px; padding: 14px 16px; }
+  .kpi b { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; color: var(--navy); line-height: 1.1; }
+  .kpi span { color: var(--muted); font-size: 13px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+  .bars .bar { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px; }
+  .bars .track2 { background: #eef1f5; border-radius: 6px; height: 14px; overflow: hidden; }
+  .bars .fill { background: var(--navy); height: 100%; border-radius: 6px; }
+  .bars .fill.gold { background: var(--gold); }
+  .bars .n { text-align: right; font-weight: 600; }
+  .better { color: var(--go); font-weight: 600; } .worse { color: var(--stop); font-weight: 600; }
+  .rs { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+  .rs.draft { background: #fbf1df; color: #8a5a00; } .rs.approved { background: #e4efe9; color: var(--go); }
+  .rs.changed { background: #fbe4e2; color: var(--stop); } .rs.same { background: #eef1f5; color: var(--muted); }
+  .rs.new { background: #e7ecf6; color: var(--navy-2); } .rs.error { background: #f3ecd8; color: #6b5212; }
+
+  .main { overflow-y: auto; min-height: 0; }
+  .placeholder { height: 100%; display: grid; place-items: center; color: var(--muted); }
+  .case-head { background: var(--sheet); border-bottom: 1px solid var(--rule); padding: 18px 26px; display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .case-head h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 0; color: var(--navy); }
+  .case-head .sub { color: var(--muted); font-size: 13.5px; }
+  .route { display: flex; gap: 6px; align-items: center; font-family: var(--serif); font-size: 18px; color: var(--navy); margin-top: 6px; }
+  .route i { width: 18px; border-top: 1.5px dashed var(--rule); display: inline-block; }
+  .head-right { margin-left: auto; text-align: right; }
+  .verdict { font-size: 12.5px; font-weight: 700; border-radius: 8px; padding: 3px 8px; display: inline-block; margin-top: 6px; }
+  .verdict.go { background: #e4efe9; color: var(--go); } .verdict.at_risk { background: #fbf1df; color: #8a5a00; }
+  .verdict.no_go { background: #fbe4e2; color: var(--stop); } .verdict.needs_expert { background: #ece7f8; color: var(--expert); }
+
+  .grid { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 18px; padding: 18px 26px 120px; align-items: start; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .desk { grid-template-columns: 240px 1fr; } }
+  .panel { background: var(--sheet); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .panel h3 { font-size: 15px; margin: 0 0 10px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13.5px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; text-align: right; font-weight: 500; }
+  .flag { font-size: 13px; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+  .flag.warn { background: #fbf1df; color: #5c3b00; } .flag.block { background: #fbe4e2; color: #6e1611; } .flag.info { background: #e4efe9; color: #134a33; }
+
+  .doc { border: 1.5px solid var(--rule); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: var(--sheet); width: 100%; text-align: left; display: block; }
+  .doc:hover { border-color: #aab6c6; }
+  .doc.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
+  .doc .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .doc .name { font-weight: 600; font-size: 13.5px; }
+  .doc .note { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .chip { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .chip.pending { background: #eef1f5; color: var(--muted); } .chip.received { background: #e7ecf6; color: var(--navy-2); }
+  .chip.ok { background: #e4efe9; color: var(--go); } .chip.warn { background: #fbf1df; color: #8a5a00; }
+  .chip.problem { background: #fbe4e2; color: var(--stop); } .chip.approved { background: var(--go); color: #fff; }
+  .chip.rejected { background: var(--stop); color: #fff; } .chip.ours { background: #f3ecd8; color: #6b5212; }
+
+  .viewer { position: sticky; top: 18px; }
+  .preview { background: #2a3550; border-radius: 12px; min-height: 360px; display: grid; place-items: center; overflow: hidden; }
+  .preview img { max-width: 100%; max-height: 560px; display: block; }
+  .preview iframe { width: 100%; height: 560px; border: 0; background: #fff; }
+  .preview .none { color: #c9d2e2; padding: 30px; text-align: center; }
+  .read { margin-top: 12px; }
+  .read table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .read td { padding: 5px 0; border-top: 1px solid var(--rule); }
+  .read td:first-child { color: var(--muted); width: 45%; }
+  .read td:last-child { font-family: var(--mono); font-size: 12.5px; }
+  .agent-says li { margin-bottom: 4px; }
+  .decide { display: flex; gap: 8px; margin-top: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .decide textarea { flex: 1 1 100%; border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 10px; min-height: 56px; resize: vertical; }
+  .decided { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+
+  .history { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .history li { padding: 6px 0 6px 16px; border-left: 2px solid var(--rule); position: relative; }
+  .history li::before { content: ""; position: absolute; left: -5px; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--navy); }
+  .history .when { color: var(--muted); font-size: 12px; }
+
+  .finalbar { position: fixed; bottom: 0; left: 300px; right: 0; background: var(--sheet); border-top: 1px solid var(--rule); padding: 12px 26px; display: flex; align-items: center; gap: 14px; }
+  @media (max-width: 1100px) { .finalbar { left: 240px; } }
+  .finalbar .why { color: var(--muted); font-size: 13.5px; flex: 1; }
+  .toast { position: fixed; top: 16px; right: 16px; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; max-width: 420px; }
+  .toast.err { background: var(--stop); }
+</style>
+</head>
+<body>
+
+<section class="login" id="login" hidden>
+  <form id="loginForm">
+    <h1>Expert desk</h1>
+    <p>Enter the access code to review customer files.</p>
+    <input id="code" type="password" placeholder="Access code" autocomplete="current-password" aria-label="Access code">
+    <div class="err" id="loginErr"></div>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+</section>
+
+<section class="desk" id="desk" hidden>
+  <aside class="side">
+    <div class="side-head"><h1>Expert desk</h1><button id="logout" type="button">Sign out</button></div>
+    <div class="me"><label for="expertName">Your name (saved on every decision)</label><input id="expertName" placeholder="e.g. Priya S."></div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-t="cases" class="on">Cases</button>
+      <button type="button" data-t="slots">Slots</button>
+      <button type="button" data-t="rules">Rules</button>
+      <button type="button" data-t="overview">Overview</button>
+    </div>
+    <div class="filters" id="filters">
+      <button type="button" data-f="review" class="on">To review</button>
+      <button type="button" data-f="collecting">Collecting</button>
+      <button type="button" data-f="filing">Filing</button>
+      <button type="button" data-f="done">Done</button>
+      <button type="button" data-f="all">All</button>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main class="main" id="main"><div class="placeholder">Pick a case on the left.</div></main>
+</section>
+
+<div class="finalbar" id="finalbar" hidden>
+  <div class="why" id="why"></div>
+  <button class="primary" id="approveFile" type="button">Approve file</button>
+</div>
+
+<script>
+(() => {
+  const NAMES = {FR:"France",DE:"Germany",IT:"Italy",ES:"Spain",CH:"Switzerland",NL:"Netherlands",GR:"Greece",AT:"Austria",PT:"Portugal",SI:"Slovenia",GB:"United Kingdom",AE:"UAE",JP:"Japan",VN:"Vietnam",NP:"Nepal",BT:"Bhutan",SCHENGEN:"Schengen"};
+  const STATE = {in_review: "To review", collecting: "Collecting", docs_complete: "To review", ready_to_file: "File approved",
+                 slot_booked: "Slot booked", submitted: "Submitted", biometrics_done: "Biometrics done",
+                 more_info_requested: "Info requested", approved: "Visa approved", refused: "Refused",
+                 delivered: "Delivered", closed: "Closed"};
+  const GROUP = {review: ["in_review", "docs_complete"], collecting: ["collecting"],
+                 filing: ["ready_to_file", "slot_booked", "submitted", "biometrics_done", "more_info_requested"],
+                 done: ["approved", "refused", "delivered", "closed"]};
+  const NEXT_LABEL = {submitted: "Mark submitted", biometrics_done: "Biometrics done", more_info_requested: "Consulate asked for more",
+                      approved: "Visa approved", refused: "Visa refused", delivered: "Passport / eVisa delivered", closed: "Close case"};
+  const PREFILE = ["collecting", "docs_complete", "in_review"];
+  const STATUS = {pending: "Waiting", received: "Saved, not auto-checked", ok: "Auto-check passed", warn: "Agent flagged", problem: "Must resend"};
+  const VERDICT = {go: "Ready to apply", at_risk: "Apply with care", no_go: "Plan won't work", needs_expert: "Needs expert"};
+  const LABEL = {surname: "Surname", given_names: "Given names", passport_number: "Passport no.", nationality: "Nationality",
+                 birth_date: "Date of birth", expiry_date: "Expiry", sex: "Sex", holder: "Account holder",
+                 closing_balance_inr: "Closing balance (INR)", period_from: "Statement from", period_to: "Statement to",
+                 suggested_minimum_inr: "Suggested minimum (INR)", width_px: "Width (px)", height_px: "Height (px)",
+                 background_brightness: "Background brightness (0-255)", background_spread: "Background variation"};
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (iso) => iso ? new Date(iso.length === 10 ? iso + "T00:00:00" : iso).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}) : "-";
+  const fmtTime = (iso) => iso ? new Date(iso).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
+  let filter = "review", cases = [], current = null, selectedDoc = null, tab = "cases";
+
+  try { $("expertName").value = localStorage.getItem("va_expert_name") || ""; } catch (e) {}
+  $("expertName").addEventListener("input", (e) => { try { localStorage.setItem("va_expert_name", e.target.value); } catch (x) {} renderFinal(); });
+
+  function toast(text, err) {
+    const t = document.createElement("div");
+    t.className = "toast" + (err ? " err" : ""); t.textContent = text; t.setAttribute("role", "status");
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+  }
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, {credentials: "same-origin", headers: {"Content-Type": "application/json"}, ...opts});
+    if (r.status === 401) { showLogin(); throw new Error("signed out"); }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || ("Error " + r.status));
+    return data;
+  }
+
+  function showLogin() { $("login").hidden = false; $("desk").hidden = true; $("finalbar").hidden = true; $("code").focus(); }
+  function showDesk() { $("login").hidden = true; $("desk").hidden = false; }
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("loginErr").textContent = "";
+    try {
+      await api("/expert/login", {method: "POST", body: JSON.stringify({token: $("code").value})});
+      $("code").value = ""; showDesk(); loadList();
+    } catch (err) { $("loginErr").textContent = err.message === "signed out" ? "Wrong access code." : err.message; }
+  });
+  $("logout").onclick = async () => { await fetch("/expert/logout", {method: "POST"}); showLogin(); };
+
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    filter = b.dataset.f;
+    [...$("filters").children].forEach((x) => x.classList.toggle("on", x === b));
+    renderList();
+  });
+
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    tab = b.dataset.t;
+    [...$("tabs").children].forEach((x) => x.classList.toggle("on", x === b));
+    $("filters").hidden = tab !== "cases"; $("list").hidden = tab !== "cases";
+    if (tab === "cases") { current ? renderCase() : ($("main").innerHTML = `<div class="placeholder">Pick a case on the left.</div>`); renderFinal(); }
+    if (tab === "slots") { $("finalbar").hidden = true; renderSlots(); }
+    if (tab === "rules") { $("finalbar").hidden = true; renderRules(); }
+    if (tab === "overview") { $("finalbar").hidden = true; renderOverview(); }
+  });
+
+  async function loadList() {
+    cases = await api("/expert/cases");
+    renderList();
+  }
+
+  function renderList() {
+    const rows = cases.filter((c) => filter === "all" || (GROUP[filter] || []).includes(c.state));
+    if (!rows.length) { $("list").innerHTML = `<div class="empty-list">No cases here right now.</div>`; return; }
+    $("list").innerHTML = rows.map((c) => {
+      const dest = c.destinations.map((d) => NAMES[d] || d).join(" + ");
+      const meta = `${c.docs_in}/${c.docs_total} docs in, ${c.docs_approved} approved${c.issues ? `, ${c.issues} flagged` : ""}. Leaves ${fmt(c.depart)}`;
+      return `<button class="row${current && current.user_id === c.user_id ? " on" : ""}" data-u="${esc(c.user_id)}" type="button">
+        <span class="who">${esc(dest)}</span><span class="state ${esc(c.state)}">${esc(STATE[c.state] || c.state)}</span>
+        <span class="meta">${esc(c.user_id)}. ${esc(meta)}</span></button>`;
+    }).join("");
+    $("list").querySelectorAll(".row").forEach((b) => b.onclick = () => openCase(b.dataset.u));
+  }
+
+  async function openCase(uid, keepDoc) {
+    current = await api("/expert/cases/" + encodeURIComponent(uid));
+    if (!keepDoc && !PREFILE.includes(current.state)) { selectedDoc = "__pack"; }
+    else if (!keepDoc) {
+      const firstOpen = current.items.find((i) => !i.prepared_by_us && i.status !== "pending" && !(i.expert && i.expert.decision === "approved"));
+      selectedDoc = (firstOpen || current.items.find((i) => i.has_file) || {}).id || null;
+    }
+    renderCase(); renderList();
+  }
+
+  function docChip(i) {
+    if (i.prepared_by_us) return `<span class="chip ours">${i.later ? "After booking" : "We prepare it"}</span>`;
+    if (i.expert && i.expert.decision) return `<span class="chip ${i.expert.decision}">${i.expert.decision === "approved" ? "Approved" : "Sent back"}</span>`;
+    return `<span class="chip ${esc(i.status)}">${esc(STATUS[i.status] || i.status)}</span>`;
+  }
+
+  function renderCase() {
+    const c = current, t = c.trip || {}, r = c.result || {};
+    const route = ["IN", ...(t.stops || []).map(([code]) => code)].map((x) => esc(x)).join("<i></i>");
+    let h = `<div class="case-head"><div><h2>${esc(c.destinations.map((d) => NAMES[d] || d).join(" + "))}</h2>
+      <div class="sub">Customer ${esc(c.user_id)}. Case ${esc(c.case_id)}. Rules ${esc(c.rule_versions.join(", "))}</div>
+      <div class="route">${route}</div></div>
+      <div class="head-right"><span class="state ${esc(c.state)}">${esc(STATE[c.state] || c.state)}</span><br>
+      ${r.verdict ? `<span class="verdict ${esc(r.verdict)}">Agent verdict: ${esc(VERDICT[r.verdict] || r.verdict)}</span>` : ""}</div></div>`;
+
+    h += `<div class="grid"><div>`;
+    // trip facts
+    const facts = [["Dates", `${fmt(t.depart)} to ${fmt(t.return)}`], ["Purpose", (t.purpose || "").replace("_", " ")],
+                   ["Work", (t.employment || "").replace("_", " ")], ["Age", t.age], ["Passport expiry (typed)", fmt(t.passport_expires)],
+                   ["Schengen visas, 3 yrs", t.schengen_used ?? "-"], ["Past refusal", t.past_refusal ? "Yes" : "No"]];
+    h += `<div class="panel"><h3>Trip</h3><dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v ?? "-")}</dd>`).join("")}</dl>`;
+    for (const a of r.authorisations || []) {
+      h += `<div style="margin-top:10px;font-size:13.5px"><b>${esc(NAMES[a.destination] || a.destination)}</b>: ${esc(a.option_name)}${a.destination === "SCHENGEN" ? `, apply to ${esc(NAMES[a.apply_to] || a.apply_to)}` : ""}. Submit by ${fmt(a.timeline.latest_submit)}.</div>`;
+    }
+    const flags = (r.flags || []).filter((f) => f.code !== "unreviewed_rules");
+    h += flags.map((f) => `<div class="flag ${esc(f.severity)}">${esc(f.message)}</div>`).join("") + `</div>`;
+
+    // documents
+    h += `<div class="panel"><h3>Documents</h3>` + c.items.map((i) => `
+      <button type="button" class="doc${i.id === selectedDoc ? " on" : ""}" data-doc="${esc(i.id)}">
+        <div class="top"><span class="name">${esc(i.label)}</span>${docChip(i)}</div>
+        ${i.messages && i.messages.length && !i.prepared_by_us ? `<div class="note">${esc(i.messages[0])}</div>` : ""}
+      </button>`).join("") + `</div>`;
+
+    // filing: pack, appointment, status
+    if (!PREFILE.includes(c.state)) {
+      h += `<div class="panel"><h3>Filing</h3>`;
+      h += `<button type="button" class="doc${selectedDoc === "__pack" ? " on" : ""}" data-doc="__pack"><div class="top"><span class="name">Submission pack</span>` +
+           (c.pack ? `<span class="chip approved">Made by ${esc(c.pack.by)}</span>` : `<span class="chip warn">Not made yet</span>`) + `</div>` +
+           (c.pack && c.pack.to_fill ? `<div class="note">${c.pack.to_fill} form field(s) still TO FILL</div>` : "") + `</button>`;
+      const facts2 = [];
+      if (c.needs_appointment) {
+        facts2.push(["Appointment city", c.appointment_pref ? c.appointment_pref.city : "Not chosen yet"]);
+        facts2.push(["Appointment", c.appointment ? `${fmt(c.appointment.date)}${c.appointment.city ? ", " + c.appointment.city : ""}` : "Not booked"]);
+      }
+      if (c.reference) facts2.push(["Reference", c.reference]);
+      if (facts2.length) h += `<dl class="facts" style="margin-top:8px">${facts2.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+      if (c.next_statuses.length) {
+        h += `<div style="margin-top:12px;font-weight:600;font-size:13.5px">Update status</div>
+          <div class="row-actions"><input class="inp" id="stRef" placeholder="Reference no. (optional)" style="flex:1;min-width:140px">
+          <input class="inp" id="stNote" placeholder="Note for the customer" style="flex:2;min-width:180px"></div>
+          <div class="status-btns">${c.next_statuses.map((x) => `<button type="button" data-st="${esc(x)}">${esc(NEXT_LABEL[x] || x)}</button>`).join("")}</div>`;
+      }
+      h += `</div>`;
+    }
+
+    // history
+    h += `<div class="panel"><h3>History</h3><ul class="history">` + c.history.slice().reverse().map((e) =>
+      `<li><b>${esc(e.to_state.replaceAll("_", " "))}</b> by ${esc(e.actor.startsWith("human:") ? e.actor.slice(6) : e.actor.replace("agent:", "") + " agent")}${e.note ? `: ${esc(e.note)}` : ""}<div class="when">${esc(fmtTime(e.at))}</div></li>`).join("") + `</ul></div>`;
+    h += `</div>`;
+
+    // viewer
+    h += `<div class="viewer" id="viewer"></div></div>`;
+    $("main").innerHTML = h;
+    $("main").querySelectorAll(".doc").forEach((b) => b.onclick = () => { selectedDoc = b.dataset.doc; renderCase(); });
+    $("main").querySelectorAll("[data-st]").forEach((b) => b.onclick = () => setStatus(b.dataset.st));
+    renderViewer();
+    renderFinal();
+  }
+
+  async function setStatus(status) {
+    const expert = expertName(); if (!expert) return;
+    try {
+      current = await api(`/expert/cases/${encodeURIComponent(current.user_id)}/status`, {method: "POST",
+        body: JSON.stringify({status, expert, note: $("stNote").value, reference: $("stRef").value})});
+      toast(`${NEXT_LABEL[status] || status}. The customer has been told.`);
+      renderCase(); loadList();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function renderPack() {
+    const v = $("viewer");
+    v.innerHTML = `<div class="panel"><h3>Submission pack</h3><p class="lead">Loading…</p></div>`;
+    const p = await api(`/expert/cases/${encodeURIComponent(current.user_id)}/pack`);
+    const missing = p.fields.filter((f) => f.value === "TO FILL").length;
+    let h = `<div class="panel"><h3>Submission pack</h3>
+      <p style="color:var(--muted);margin:0 0 10px">Check the form data, fill what's missing (ask the customer if needed), edit the cover letter, then create the PDF. The customer gets it to check and sign.</p>
+      <h3 style="margin-top:14px">Application form data${missing ? ` <span class="chip problem">${missing} to fill</span>` : ""}</h3>
+      <table class="tbl fields"><tr><th>Field</th><th>Value</th><th>From</th></tr>` +
+      p.fields.map((f) => `<tr><td>${esc(f.label)}</td><td><input data-k="${esc(f.key)}" value="${f.value === "TO FILL" ? "" : esc(f.value)}" placeholder="TO FILL" class="${f.value === "TO FILL" ? "missing" : ""}" aria-label="${esc(f.label)}"></td><td class="src">${esc(f.source.replace("_", " "))}</td></tr>`).join("") +
+      `</table>
+      <h3 style="margin-top:16px">Cover letter</h3><textarea class="letter" id="letter" aria-label="Cover letter">${esc(p.letter)}</textarea>
+      <h3 style="margin-top:16px">Itinerary</h3><table class="tbl"><tr><th>Date</th><th>Plan</th></tr>${p.itinerary.map((r) => `<tr><td>${esc(fmt(r.date))}</td><td>${esc(r.plan)}</td></tr>`).join("")}</table>
+      <div class="row-actions"><button class="primary" id="makePack" type="button">${p.pack ? "Update pack PDF" : "Create pack PDF"}</button>` +
+      (p.pack ? `<a class="linkbtn" target="_blank" rel="noopener" href="/expert/cases/${encodeURIComponent(current.user_id)}/pack/file">Open PDF</a><span style="color:var(--muted);font-size:13px">Last made by ${esc(p.pack.by)}, ${esc(fmtTime(p.pack.at))}</span>` : "") +
+      `</div></div>`;
+    v.innerHTML = h;
+    $("makePack").onclick = async () => {
+      const expert = expertName(); if (!expert) return;
+      const overrides = {};
+      const byKey = Object.fromEntries(p.fields.map((f) => [f.key, f]));
+      v.querySelectorAll("input[data-k]").forEach((inp) => {
+        const orig = byKey[inp.dataset.k];
+        const val = inp.value.trim();
+        if (val && val !== (orig.value === "TO FILL" ? "" : orig.value)) overrides[inp.dataset.k] = val;
+        else if (orig.source === "expert" && val) overrides[inp.dataset.k] = val;
+      });
+      try {
+        await api(`/expert/cases/${encodeURIComponent(current.user_id)}/pack`, {method: "POST",
+          body: JSON.stringify({expert, letter: $("letter").value, overrides})});
+        toast("Pack PDF created. The customer can open it from their visa file.");
+        current = await api("/expert/cases/" + encodeURIComponent(current.user_id));
+        renderCase();
+      } catch (e) { toast(e.message, true); }
+    };
+  }
+
+  function renderViewer() {
+    if (selectedDoc === "__pack") { renderPack(); return; }
+    const i = current.items.find((x) => x.id === selectedDoc);
+    const v = $("viewer");
+    if (!i) { v.innerHTML = `<div class="panel"><div class="preview"><div class="none">Pick a document to review it.</div></div></div>`; return; }
+    const url = `/expert/cases/${encodeURIComponent(current.user_id)}/docs/${encodeURIComponent(i.id)}/file`;
+    const isPdf = (i.filename || "").toLowerCase().endsWith(".pdf");
+    let preview;
+    if (i.prepared_by_us) preview = `<div class="none">We prepare this document from the customer's answers. It is reviewed in the forms step.</div>`;
+    else if (!i.has_file && i.status !== "pending") preview = `<div class="none">No copy uploaded yet. The customer typed these details instead.</div>`;
+    else if (!i.has_file) preview = `<div class="none">The customer hasn't sent this yet.</div>`;
+    else if (isPdf) preview = `<iframe src="${url}" title="${esc(i.label)}"></iframe>`;
+    else preview = `<img src="${url}" alt="${esc(i.label)} uploaded by the customer">`;
+
+    let h = `<div class="panel"><h3>${esc(i.label)}</h3><div class="preview">${preview}</div>`;
+    const fields = Object.entries(i.fields || {});
+    if (fields.length) h += `<div class="read"><h3 style="margin-top:6px">What the agent read</h3><table>${fields.map(([k, val]) =>
+      `<tr><td>${esc(LABEL[k] || k)}</td><td>${esc(typeof val === "number" ? val.toLocaleString("en-IN") : val)}</td></tr>`).join("")}</table></div>`;
+    if (i.messages && i.messages.length && !i.prepared_by_us) h += `<div class="read"><h3 style="margin-top:6px">What the agent told the customer</h3><ul class="agent-says">${i.messages.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
+
+    if (!i.prepared_by_us && i.status !== "pending") {
+      if (i.expert && i.expert.decision) {
+        h += `<div class="decided">${i.expert.decision === "approved" ? "Approved" : "Sent back"} by ${esc(i.expert.by)}, ${esc(fmtTime(i.expert.at))}${i.expert.note ? `: "${esc(i.expert.note)}"` : ""}</div>`;
+      }
+      if (!(i.expert && i.expert.decision === "approved") || current.state !== "ready_to_file") {
+        h += `<div class="decide"><textarea id="note" placeholder="Note for the customer. Needed when you send it back; optional when you approve."></textarea>
+          <button class="good" id="approveDoc" type="button">Approve document</button>
+          <button class="bad" id="rejectDoc" type="button">Send back to customer</button></div>`;
+      }
+    }
+    h += `</div>`;
+    v.innerHTML = h;
+    if ($("approveDoc")) $("approveDoc").onclick = () => decide(i.id, "approved");
+    if ($("rejectDoc")) $("rejectDoc").onclick = () => decide(i.id, "rejected");
+  }
+
+  function expertName() {
+    const n = $("expertName").value.trim();
+    if (!n) { toast("Add your name at the top left first. It's saved on every decision.", true); $("expertName").focus(); }
+    return n;
+  }
+
+  async function decide(docId, decision) {
+    const expert = expertName(); if (!expert) return;
+    const note = ($("note") || {}).value || "";
+    try {
+      current = await api(`/expert/cases/${encodeURIComponent(current.user_id)}/docs/${encodeURIComponent(docId)}`,
+                          {method: "POST", body: JSON.stringify({decision, expert, note})});
+      toast(decision === "approved" ? "Document approved." : "Sent back. The customer has been told what to fix.");
+      // move to the next document that still needs a decision
+      const next = current.items.find((x) => !x.prepared_by_us && x.status !== "pending" && !(x.expert && x.expert.decision));
+      if (next) selectedDoc = next.id;
+      renderCase(); loadList();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function renderFinal() {
+    const bar = $("finalbar");
+    if (!current || tab !== "cases" || !PREFILE.includes(current.state)) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const open = current.items.filter((i) => !i.prepared_by_us && !(i.expert && i.expert.decision === "approved"));
+    const btn = $("approveFile");
+    if (current.state === "ready_to_file") {
+      $("why").textContent = "This file is approved and ready to file.";
+      btn.disabled = true; btn.textContent = "Approved";
+    } else if (current.state !== "in_review") {
+      $("why").textContent = "The customer is still sending documents. You can review what's in, but you can't approve the file yet.";
+      btn.disabled = true; btn.textContent = "Approve file";
+    } else if (open.length) {
+      $("why").textContent = `${open.length} document${open.length === 1 ? "" : "s"} still need${open.length === 1 ? "s" : ""} your approval.`;
+      btn.disabled = true; btn.textContent = "Approve file";
+    } else {
+      $("why").textContent = "Every document is approved. Approving the file tells the customer and moves it to filing.";
+      btn.disabled = false; btn.textContent = "Approve file";
+    }
+  }
+
+  $("approveFile").onclick = async () => {
+    const expert = expertName(); if (!expert) return;
+    try {
+      current = await api(`/expert/cases/${encodeURIComponent(current.user_id)}/approve`, {method: "POST", body: JSON.stringify({expert})});
+      toast("File approved. The customer has been told. Next: the submission pack.");
+      selectedDoc = "__pack";
+      renderCase(); loadList();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  async function renderSlots() {
+    const d = await api("/expert/slots");
+    const countries = [...new Set([...d.waiting.map((w) => w.country), "DE", "FR", "IT", "ES", "CH", "NL", "GB"])];
+    let h = `<div class="wide"><h2>Appointment slots</h2>
+      <p class="lead">Our team checks the official visa centre sites the normal way and adds open slots here. Customers who match get a message at once and book with their own account. Never book for them and never use bots.</p>
+      <form class="formrow" id="slotForm">
+        <label>Country<select id="slCountry">${countries.map((c) => `<option value="${esc(c)}">${esc(NAMES[c] || c)}</option>`).join("")}</select></label>
+        <label>City<input id="slCity" placeholder="Mumbai" required></label>
+        <label>Date<input id="slDate" type="date" required></label>
+        <label style="flex:1">Note<input id="slNote" placeholder="e.g. 3 slots at 10:00"></label>
+        <button class="primary" type="submit">Add slot and alert customers</button>
+      </form>
+      <h3>Open slots</h3>`;
+    h += d.slots.length ? `<table class="tbl"><tr><th>Date</th><th>Country</th><th>City</th><th>Note</th><th>Matches</th><th>Added by</th><th></th></tr>` +
+      d.slots.map((r) => `<tr><td>${esc(fmt(r.date))}</td><td>${esc(NAMES[r.country] || r.country)}</td><td>${esc(r.city)}</td><td>${esc(r.note)}</td><td>${r.matches}</td><td>${esc(r.added_by)}</td><td><button class="ghost" data-close="${esc(r.id)}" type="button">Gone</button></td></tr>`).join("") + `</table>`
+      : `<p class="lead">No open slots.</p>`;
+    h += `<h3 style="margin-top:22px">Customers waiting for a slot</h3>`;
+    h += d.waiting.length ? `<table class="tbl"><tr><th>Customer</th><th>Country</th><th>City</th><th>Must submit by</th></tr>` +
+      d.waiting.map((w) => `<tr><td>${esc(w.user_id)}</td><td>${esc(NAMES[w.country] || w.country)}</td><td>${esc(w.city)}</td><td>${esc(fmt(w.latest))}</td></tr>`).join("") + `</table>`
+      : `<p class="lead">Nobody is waiting right now.</p>`;
+    $("main").innerHTML = h + `</div>`;
+    $("slotForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const expert = expertName(); if (!expert) return;
+      try {
+        const out = await api("/expert/slots", {method: "POST", body: JSON.stringify({country: $("slCountry").value,
+          city: $("slCity").value, date: $("slDate").value, note: $("slNote").value, expert})});
+        toast(`Slot added. ${out.customers_told} customer(s) told.`); renderSlots();
+      } catch (err) { toast(err.message, true); }
+    };
+    $("main").querySelectorAll("[data-close]").forEach((b) => b.onclick = async () => {
+      await api(`/expert/slots/${b.dataset.close}/close`, {method: "POST"}); renderSlots();
+    });
+  }
+
+  async function renderOverview() {
+    const o = await api("/expert/overview");
+    const max = Math.max(1, ...o.funnel.map((f) => f.count));
+    const dmax = Math.max(1, ...o.destinations.map((d) => d.count));
+    let h = `<div class="wide"><h2>Overview</h2><p class="lead">How customers move through the service, and whether our files beat the public refusal rate.</p>
+      <div class="kpis">
+        <div class="kpi"><b>${o.open_review}</b><span>files waiting for review</span></div>
+        <div class="kpi"><b>${o.review_hours_median === null ? "-" : o.review_hours_median < 1 ? "under 1 h" : o.review_hours_median + " h"}</b><span>median time to approve a file (${o.reviews_done} reviews)</span></div>
+        <div class="kpi"><b>${o.documents_sent_back}</b><span>documents sent back to customers</span></div>
+        <div class="kpi"><b>${o.funnel[o.funnel.length - 1].count}</b><span>visa decisions received</span></div>
+      </div>
+      <div class="two"><div class="panel"><h3>Where customers are</h3><div class="bars">` +
+      o.funnel.map((f) => `<div class="bar"><span>${esc(f.stage)}</span><div class="track2"><div class="fill" style="width:${Math.round(f.count / max * 100)}%"></div></div><span class="n">${f.count}</span></div>`).join("") +
+      `</div></div><div class="panel"><h3>Top destinations</h3><div class="bars">` +
+      (o.destinations.length ? o.destinations.map((d) => `<div class="bar"><span>${esc(NAMES[d.code] || d.code)}</span><div class="track2"><div class="fill gold" style="width:${Math.round(d.count / dmax * 100)}%"></div></div><span class="n">${d.count}</span></div>`).join("") : `<p class="lead">No trips yet.</p>`) +
+      `</div></div></div><div class="panel"><h3>Outcomes</h3>`;
+    h += o.outcomes.length ? `<table class="tbl"><tr><th>Country</th><th>Approved</th><th>Refused</th><th>Our refusal rate</th><th>Public refusal rate (India)</th></tr>` +
+      o.outcomes.map((r) => {
+        const cmp = r.our_refusal_pct === null || r.public_refusal_pct == null ? "" : r.our_refusal_pct <= r.public_refusal_pct ? "better" : "worse";
+        return `<tr><td>${esc(NAMES[r.country] || r.country)}</td><td>${r.approved}</td><td>${r.refused}</td><td class="${cmp}">${r.our_refusal_pct === null ? "-" : r.our_refusal_pct + "%"}</td><td>${r.public_refusal_pct == null ? "-" : r.public_refusal_pct + "%"}</td></tr>`;
+      }).join("") + `</table><p style="color:var(--muted);font-size:12.5px;margin:8px 0 0">Small numbers swing a lot. Compare only once a country has 30+ decisions.</p>`
+      : `<p class="lead">No visa decisions yet. Mark cases approved or refused in their Filing panel.</p>`;
+    $("main").innerHTML = h + `</div></div>`;
+  }
+
+  async function renderRules(check) {
+    $("main").innerHTML = `<div class="wide"><h2>Rules</h2><p class="lead">${check ? "Checking every source page…" : "Loading…"}</p></div>`;
+    const d = check ? await api("/expert/rules/check", {method: "POST"}) : await api("/expert/rules");
+    const watch = Object.fromEntries(d.watch.map((w) => [w.url, w]));
+    let h = `<div class="wide"><h2>Rules</h2>
+      <p class="lead">Every visa rule lives in a file with its sources. Only a visa expert approves a rule, by editing its file (status: approved, approved_by). The watcher only tells you which source pages changed.</p>
+      <div class="row-actions" style="margin-bottom:14px"><button class="primary" id="checkNow" type="button">Check sources now</button>
+      <span style="color:var(--muted);font-size:13px">${d.watch.length ? "Last check " + esc(fmtTime(d.watch[0].checked_at)) : "Never checked"}</span></div>
+      <table class="tbl"><tr><th>Rules</th><th>Status</th><th>Options</th><th>Sources</th></tr>`;
+    h += d.corridors.map((c) => `<tr><td><b>${esc(c.id)}</b> v${c.version}<br><span style="color:var(--muted)">${esc(NAMES[c.destination] || c.destination)}</span></td>
+      <td><span class="rs ${esc(c.status)}">${esc(c.status)}</span>${c.approved_by ? `<br><span style="font-size:12px;color:var(--muted)">by ${esc(c.approved_by)}</span>` : ""}</td>
+      <td>${c.options.map(esc).join("<br>")}</td>
+      <td>${c.sources.map((u) => { const w = watch[u]; return `<div style="margin-bottom:4px">${w ? `<span class="rs ${esc(w.status)}">${esc(w.status)}</span> ` : ""}<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--navy);word-break:break-all">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}</a></div>`; }).join("")}</td></tr>`).join("");
+    $("main").innerHTML = h + `</table></div>`;
+    $("checkNow").onclick = () => renderRules(true);
+  }
+
+  // start: try the list; a 401 shows the sign-in screen
+  api("/expert/cases").then((rows) => { cases = rows; showDesk(); renderList(); }).catch(() => {});
+  setInterval(() => { if (!$("desk").hidden) loadList().catch(() => {}); }, 15000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+id: in-np
+version: 1
+nationality: IN
+destination: NP
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 0     # Indians can also enter with other ID; expert to confirm the list
+  min_blank_pages: 0
+
+options:
+  - id: np-visa-free
+    kind: visa_free
+    name: No visa needed (visa-free for Indians, no stay limit listed)
+    purposes: [tourism, business, family_visit, conference]
+    channel: "None - carry a valid passport or other accepted photo ID"
+    documents:
+      - {id: id_proof, label: "Valid passport (or another ID accepted at the border; expert to confirm)"}
+    notes:
+      - "MEA lists Nepal as visa-free for Indian nationals with no stay limit."
+
+sources:
+  - url: https://www.mea.gov.in/vffin.htm
+    title: MEA - Visa facility for Indian nationals (Nepal row)
+    checked_on: 2026-12-06

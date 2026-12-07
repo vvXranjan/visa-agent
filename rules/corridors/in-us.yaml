@@ -1,0 +1,58 @@
+id: in-us
+version: 1
+nationality: IN
+destination: US
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 6      # expert to confirm current US rule for Indian passports
+  min_blank_pages: 1
+
+options:
+  - id: us-b1b2
+    kind: embassy_visa
+    name: US visitor visa (B1/B2), with an in-person interview
+    purposes: [tourism, business, family_visit, conference]
+    channel: "DS-160 online form + US visa scheduling portal; interview at the US Embassy or a Consulate in India"
+    fees:
+      - {label: Visa application fee (MRV), amount: 185, currency: USD, applies_to: all}
+      - {label: Visa Integrity Fee, amount: 250, currency: USD, applies_to: all,
+         note: "Charged on issuance; may be refunded if all visa terms are followed. Expert to confirm current collection process."}
+    timing:
+      processing_days_typical: 7      # after the interview, ops estimate
+      processing_days_max: 60         # administrative processing can take longer
+    documents:
+      - {id: ds160, label: DS-160 confirmation page}
+      - {id: photo, label: "Photo 2 x 2 inch (51 x 51 mm), white background, taken in the last 6 months"}
+      - {id: passport, label: "Passport + old passports with US visas"}
+      - {id: appointment_letter, label: Interview appointment confirmation}
+      - {id: fee_receipt, label: Visa fee payment receipt}
+      - {id: bank_statement, label: Bank statements}
+      - {id: itinerary, label: Travel plan}
+      - {id: salary_slips, label: Recent salary slips, when: "employment == salaried"}
+      - {id: employer_leave_letter, label: Employer letter with leave approval, when: "employment == salaried"}
+      - {id: itr, label: Income tax returns (ITR), when: "employment in [salaried, self_employed, business_owner]"}
+      - {id: business_proof, label: "Business registration / GST proof", when: "employment in [self_employed, business_owner]"}
+      - {id: student_letter, label: "Letter from school/college + student ID", when: "employment == student"}
+      - {id: invitation, label: Invitation letter from family or friends in the US, when: "purpose == family_visit"}
+      - {id: refusal_explanation, label: "Past refusal details + what changed", when: past_refusal}
+    notes:
+      - "Interview waiver ('dropbox') mostly ended on 2 Sept 2025; most applicants now need an in-person interview."
+      - "Since 6 Sept 2025, interviews must be booked in your home or residence country."
+      - "B1/B2 interview waits reach up to about 12 months at some Indian posts. Check the State Department's Global Visa Wait Times page."
+      - "A US$750 expedited B1/B2 interview fee was trialled from 1 Jul to 31 Dec 2026 at selected posts. Expert to confirm if it continues."
+      - "Interview preparation matters: be ready to explain the trip purpose, funds and ties to India."
+
+sources:
+  - url: https://blog.wego.com/us-visa-wait-time-india/
+    title: US visa wait time in India (State Dept data, fee, expedite trial)
+    checked_on: 2026-12-06
+  - url: https://www.faegredrinker.com/zh/insights/publications/2025/9/new-home-country-only-visa-interview-rule-and-termination-of-the-interview-waiver
+    title: Home-country-only interviews and end of interview waiver
+    checked_on: 2026-12-06
+  - url: https://www.businesstoday.in/amp/nri/visa/story/us-visa-updates-for-indians-250-fee-stricter-interview-rules-passport-delivery-changes-491259-2025-08-27
+    title: US Visa Integrity Fee for Indians
+    checked_on: 2026-12-06
+  - url: https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html
+    title: State Department Global Visa Wait Times (official, to verify)

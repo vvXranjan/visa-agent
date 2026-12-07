@@ -1,0 +1,37 @@
+[project]
+name = "visa-agent"
+version = "0.1.0"
+description = "AI visa agent: discovery, collection, appointments, submission and tracking for Indian outbound travellers."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "Pillow>=10.0",
+    "pypdf>=4.0",
+    "cryptography>=42.0",
+    "python-multipart>=0.0.9",
+    "reportlab>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+# OCR for passport photos. On a Mac, ocrmac uses Apple Vision (no extra install).
+ocr-mac = ["ocrmac>=1.0"]
+ocr-tesseract = ["pytesseract>=0.3"]   # also needs: brew install tesseract
+
+[project.scripts]
+visa-agent = "visa_agent.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/visa_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

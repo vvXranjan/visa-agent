@@ -1,0 +1,50 @@
+id: in-gb
+version: 1
+nationality: IN
+destination: GB
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 0      # UK: valid for the whole stay. Expert to confirm.
+  min_blank_pages: 1
+
+options:
+  - id: uk-standard-visitor
+    kind: embassy_visa
+    name: UK Standard Visitor visa (up to 6 months)
+    max_stay_days: 180
+    purposes: [tourism, business, family_visit, conference]
+    channel: "Online form on gov.uk + biometrics at VFS Global"
+    fees:
+      - {label: Visa fee (from 8 Apr 2026), amount: 135, currency: GBP, applies_to: all}
+    timing:
+      earliest_submit_days_before: 90   # expert to confirm against gov.uk
+      latest_submit_days_before: 21     # ops buffer, not a legal rule
+      processing_days_typical: 15
+    documents:
+      - {id: application_form, label: Online application on gov.uk}
+      - {id: passport, label: "Passport + old passports with visas"}
+      - {id: bank_statement, label: Bank statements}
+      - {id: itinerary, label: Travel plan}
+      - {id: accommodation, label: Accommodation details or invitation}
+      - {id: salary_slips, label: Recent salary slips, when: "employment == salaried"}
+      - {id: employer_leave_letter, label: Employer letter with leave approval, when: "employment == salaried"}
+      - {id: itr, label: Income tax returns (ITR), when: "employment in [salaried, self_employed, business_owner]"}
+      - {id: business_proof, label: "Business registration / GST proof", when: "employment in [self_employed, business_owner]"}
+      - {id: sponsor_letter, label: Sponsor letter and sponsor's finances, when: "employment in [unemployed, homemaker, student]"}
+      - {id: refusal_explanation, label: "Past refusal letter + what changed", when: past_refusal}
+    notes:
+      - "UK is fully eVisa since 25 Feb 2026: a digital record in a UKVI account, no passport sticker."
+      - "Indians are not eligible for the UK ETA; a visitor visa is needed."
+      - "Paid priority and super-priority options exist. Check current price on gov.uk before quoting."
+
+sources:
+  - url: https://www.business-standard.com/immigration/uk-visa-fee-hike-up-to-25-what-students-workers-visitors-will-pay-126032000297_1.html
+    title: UK visa fee changes from 8 Apr 2026
+    checked_on: 2026-12-06
+  - url: https://btwvisas.com/blog/uk-visa-guide-for-indian-applicants
+    title: UK visa guide for Indian applicants (eVisa, ETA)
+    checked_on: 2026-12-06
+  - url: https://www.gov.uk/standard-visitor
+    title: gov.uk Standard Visitor (official, to verify)

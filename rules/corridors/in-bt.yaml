@@ -1,0 +1,28 @@
+id: in-bt
+version: 1
+nationality: IN
+destination: BT
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 0     # expert to confirm
+  min_blank_pages: 0
+
+options:
+  - id: bt-visa-free
+    kind: visa_free
+    name: No visa needed (visa-free for Indians); entry permit at the border
+    purposes: [tourism, business, family_visit, conference]
+    channel: "Entry permit at the border or airport; expert to confirm current process"
+    fees: []      # Bhutan charges a daily Sustainable Development Fee; amount to be confirmed
+    documents:
+      - {id: id_proof, label: "Valid passport or voter ID (expert to confirm)"}
+    notes:
+      - "MEA lists Bhutan as visa-free for Indian nationals."
+      - "Bhutan charges a daily Sustainable Development Fee. Confirm the current amount for Indians before quoting."
+
+sources:
+  - url: https://www.mea.gov.in/vffin.htm
+    title: MEA - Visa facility for Indian nationals (Bhutan row)
+    checked_on: 2026-12-06

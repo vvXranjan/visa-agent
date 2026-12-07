@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visa Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1b2a4a;        /* Indian passport cover */
+    --navy-2: #24385f;
+    --gold: #c9a44c;        /* cover emblem foil */
+    --paper: #eef2f5;       /* security paper */
+    --sheet: #ffffff;
+    --ink: #13203a;
+    --muted: #5d6a7e;
+    --rule: #d6dde6;
+    --guilloche: #dfe6ee;
+    --go: #1e7f55;
+    --care: #b7791f;
+    --stop: #c2362f;
+    --expert: #6a4fb3;
+    --serif: "Young Serif", Georgia, serif;
+    --sans: "Figtree", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+    --mono: "Space Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--navy); font-size: 15.5px; line-height: 1.5; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100vh; }
+  @media (max-width: 960px) { .app { grid-template-columns: 1fr; } }
+
+  /* ---------- chat ---------- */
+  .chat { display: flex; flex-direction: column; min-height: 0; background: var(--paper);
+          background-image: repeating-radial-gradient(circle at 0 0, transparent 0 22px, rgba(27,42,74,.025) 22px 23px); }
+  header { background: var(--navy); color: #fff; padding: 14px 24px 0; }
+  .bar { display: flex; align-items: center; gap: 14px; }
+  .emblem { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--gold); display: grid; place-items: center; flex-shrink: 0; }
+  .emblem svg { width: 18px; height: 18px; }
+  .brand { font-family: var(--serif); font-size: 19px; letter-spacing: .2px; }
+  .brand small { display: block; font-family: var(--sans); font-size: 12.5px; color: #b9c3d6; }
+  .spacer { flex: 1; }
+  .hbtn { background: transparent; border: 1px solid rgba(255,255,255,.28); color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+  .hbtn:hover { border-color: var(--gold); color: var(--gold); }
+  .hbtn.trip { display: none; }
+  @media (max-width: 960px) { .hbtn.trip { display: inline-block; } }
+  @media (max-width: 430px) { .brand { display: none; } }
+  @media (max-width: 560px) { .brand small { display: none; } header { padding: 12px 14px 0; } .bar { gap: 8px; } .hbtn { padding: 6px 11px; } }
+
+  /* flight path progress */
+  .flight { position: relative; height: 30px; margin: 10px 0 0; }
+  .flight .path { position: absolute; left: 0; right: 0; top: 14px; border-top: 1.5px dashed rgba(255,255,255,.3); }
+  .flight .done { position: absolute; left: 0; top: 14px; border-top: 1.5px solid var(--gold); width: 0; transition: width .6s ease; }
+  .flight .plane { position: absolute; top: 4px; left: 0; width: 22px; height: 22px; transition: left .6s ease; color: var(--gold); }
+  .flight .end { position: absolute; right: -2px; top: 9px; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.45); background: var(--navy); }
+  @media (prefers-reduced-motion: reduce) { .flight .done, .flight .plane { transition: none; } }
+
+  .messages { flex: 1; overflow-y: auto; padding: 28px 24px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .intro { max-width: 560px; margin: 4px 0 10px; }
+  .intro h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0 0 8px; color: var(--navy); }
+  .intro p { margin: 0; color: var(--muted); max-width: 46ch; }
+  .msg { max-width: min(78%, 560px); padding: 11px 15px; border-radius: 16px; word-wrap: break-word; }
+  .msg.bot { background: var(--sheet); align-self: flex-start; border-top-left-radius: 4px; box-shadow: 0 1px 0 var(--rule); }
+  .msg.me { background: var(--navy); color: #fff; align-self: flex-end; border-top-right-radius: 4px; }
+  .msg ul { margin: 6px 0 0; padding-left: 18px; }
+  .msg b { font-weight: 700; }
+  .typing { align-self: flex-start; display: flex; gap: 4px; padding: 12px 14px; background: var(--sheet); border-radius: 16px; border-top-left-radius: 4px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 50% { opacity: 1; } }
+
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 24px 12px; }
+  .quick button { border: 1.5px solid var(--navy); background: var(--sheet); color: var(--navy); border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .quick button:hover { background: var(--navy); color: #fff; }
+  .quick button.example { border-style: dashed; border-color: var(--muted); color: var(--muted); font-weight: 400; }
+  .quick button.example:hover { background: var(--sheet); color: var(--navy); border-color: var(--navy); }
+
+  form { display: flex; gap: 10px; padding: 12px 24px 18px; }
+  form input { flex: 1; border: 1.5px solid var(--rule); border-radius: 14px; padding: 13px 16px; background: var(--sheet); outline: none; }
+  form input:focus { border-color: var(--navy); }
+  form button { border: 0; background: var(--gold); color: var(--navy); border-radius: 14px; padding: 0 22px; font-weight: 700; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+  @media (max-width: 560px) { .messages, .quick, form { padding-left: 14px; padding-right: 14px; } .msg { max-width: 90%; } }
+
+  /* ---------- visa file (right) ---------- */
+  .file { overflow-y: auto; background: var(--navy); color: #fff; padding: 22px 22px 30px; }
+  @media (max-width: 960px) { .file { display: none; } .file.open { display: block; position: fixed; inset: 0; z-index: 10; } }
+  .file-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .file-head h2 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0; }
+  .file-head .close { display: none; }
+  @media (max-width: 960px) { .file-head .close { display: inline-block; } .file.open .file-head { position: sticky; top: -22px; background: var(--navy); padding: 14px 0 10px; margin-top: -14px; z-index: 2; } }
+
+  /* boarding pass */
+  .pass { background: var(--sheet); color: var(--ink); border-radius: 14px; position: relative; overflow: hidden; }
+  .pass-top { padding: 16px 18px 14px; }
+  .route { display: flex; align-items: flex-start; overflow-x: auto; padding-bottom: 2px; }
+  .stop { flex-shrink: 0; }
+  .stop .code { font-family: var(--serif); font-size: 26px; line-height: 1; color: var(--navy); }
+  .stop .name { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: nowrap; line-height: 1.3; }
+  .hop { flex: 1 1 18px; min-width: 12px; border-top: 1.5px dashed #b8c2cf; margin: 13px 6px 0; }
+  .perf { position: relative; height: 0; border-top: 2px dashed var(--rule); margin: 0 14px; }
+  .perf::before, .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); }
+  .perf::before { left: -24px; } .perf::after { right: -24px; }
+  .pass-bottom { padding: 12px 18px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .field .k { font-size: 12px; color: var(--muted); }
+  .field .v { font-weight: 600; font-size: 14.5px; }
+  .pass .placeholder { padding: 22px 18px; color: var(--muted); }
+  .mrz { font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px; color: #8a96a8; background: #f6f8fa; padding: 8px 18px; white-space: nowrap; overflow: hidden; text-overflow: clip; border-top: 1px solid var(--rule); }
+
+  /* stamp: the one loud thing */
+  .stamp-wrap { display: flex; justify-content: center; padding: 26px 0 18px; }
+  .stamp { --c: var(--go); color: var(--c); border: 3px solid var(--c); outline: 1.5px solid var(--c); outline-offset: 3px; border-radius: 10px;
+           padding: 10px 20px 8px; text-align: center; transform: rotate(-5deg); background: rgba(255,255,255,.96);
+           font-family: var(--serif); mix-blend-mode: normal; }
+  .stamp .big { font-size: 24px; letter-spacing: 1px; text-transform: uppercase; line-height: 1.1; }
+  .stamp .small { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; margin-top: 4px; }
+  .stamp.go { --c: var(--go); } .stamp.at_risk { --c: var(--care); } .stamp.no_go { --c: var(--stop); } .stamp.needs_expert { --c: var(--expert); }
+  .stamp.land { animation: thump .45s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes thump { 0% { transform: rotate(-12deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(-5deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .stamp.land { animation: none; } }
+  .verdict-line { text-align: center; color: #c9d2e2; margin: 0 0 18px; font-size: 14px; }
+
+  .visa { background: var(--sheet); color: var(--ink); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; border-left: 5px solid var(--gold); }
+  .visa h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0; color: var(--navy); }
+  .visa .type { color: var(--muted); font-size: 13.5px; margin: 2px 0 10px; }
+  .visa.free { border-left-color: var(--go); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; text-align: right; font-weight: 500; }
+  .facts dd .later { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  details.docs { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }
+  details.docs summary { cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; display: flex; justify-content: space-between; }
+  details.docs summary::-webkit-details-marker { display: none; }
+  details.docs summary .count { color: var(--muted); font-weight: 500; }
+  details.docs[open] summary .chev { transform: rotate(180deg); }
+  .chev { transition: transform .2s; display: inline-block; }
+  .docs ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .docs li label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 14px; cursor: pointer; }
+  .docs li input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--navy); flex-shrink: 0; }
+  .docs li input:checked + span { color: var(--muted); text-decoration: line-through; }
+
+  /* documents (collection) */
+  .docs-file { background: var(--sheet); color: var(--ink); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .docs-file h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0 0 2px; color: var(--navy); }
+  .docs-file .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 10px; }
+  .meter { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; margin-bottom: 10px; }
+  .meter > div { height: 100%; background: var(--go); transition: width .4s ease; }
+  .doc { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .doc:first-of-type { border-top: 0; }
+  .doc.current { background: #f5f1e4; margin: 0 -18px; padding: 10px 18px; }
+  .doc .name { font-size: 14px; font-weight: 500; }
+  .doc .msg-line { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+  .chip { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .chip.pending { background: #eef1f5; color: var(--muted); }
+  .chip.received { background: #e7ecf6; color: var(--navy-2); }
+  .chip.ok { background: #e4efe9; color: var(--go); }
+  .chip.warn { background: #fbf1df; color: #8a5a00; }
+  .chip.problem { background: #fbe4e2; color: var(--stop); }
+  .up { border: 1.5px solid var(--navy); background: transparent; color: var(--navy); border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .up:hover { background: var(--navy); color: #fff; }
+  .doc-right { display: flex; gap: 8px; align-items: center; }
+  .attach { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 14px; width: 48px; cursor: pointer; display: none; place-items: center; color: var(--navy); }
+  .attach.show { display: grid; }
+  .attach:hover { border-color: var(--navy); }
+  .track { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 6px; margin: 2px 0 14px; }
+  .card2 { background: var(--sheet); color: var(--ink); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .card2 h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0 0 6px; color: var(--navy); }
+  .card2 p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .dl { display: inline-block; background: var(--navy); color: #fff; text-decoration: none; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+  .dl:hover { background: var(--navy-2); }
+  .slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+  .slot:first-of-type { border-top: 0; }
+  .timeline { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  .timeline li { padding: 4px 0 4px 16px; border-left: 2px solid var(--rule); position: relative; }
+  .timeline li::before { content: ""; position: absolute; left: -5px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .timeline time { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .card2 .verdict-line { color: var(--muted); }
+  .card2 .visa, .card2 .notes .note { border: 1px solid var(--rule); }
+  .erase { background: none; border: 0; color: #9fabc0; text-decoration: underline; cursor: pointer; font-size: 12.5px; padding: 0; margin-top: 10px; }
+  .track div { position: relative; padding-top: 14px; font-size: 12.5px; color: var(--muted); }
+  .track div::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; border-radius: 3px; background: var(--rule); }
+  .track div.done::before { background: var(--go); }
+  .track div.now { color: var(--ink); font-weight: 600; }
+  .track div.now::before { background: var(--gold); }
+  .chip.approved { background: var(--go); color: #fff; }
+  .case-state { text-align: center; color: #c9d2e2; font-size: 13.5px; margin: -6px 0 14px; }
+
+  .notes { margin-top: 4px; }
+  .note { border-radius: 12px; padding: 11px 14px; margin-bottom: 8px; font-size: 14px; }
+  .note.warn { background: #fbf1df; color: #5c3b00; }
+  .note.block { background: #fbe4e2; color: #6e1611; }
+  .note.info { background: #e4efe9; color: #134a33; }
+  .fine { color: #9fabc0; font-size: 12.5px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="chat" aria-label="Chat">
+    <header>
+      <div class="bar">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#c9a44c" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5M12 3.5C9.4 5.9 8.1 8.7 8.1 12s1.3 6.1 3.9 8.5"/></svg>
+        </div>
+        <div class="brand">Visa Agent<small>Your visa, worked out in a few questions</small></div>
+        <div class="spacer"></div>
+        <button class="hbtn trip" id="showFile" type="button">Your file</button>
+        <button class="hbtn" id="lang" type="button">हिंदी</button>
+        <button class="hbtn" id="newTrip" type="button">New trip</button>
+      </div>
+      <div class="flight" aria-hidden="true">
+        <div class="path"></div><div class="done" id="done"></div><div class="end"></div>
+        <svg class="plane" id="plane" viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></svg>
+      </div>
+    </header>
+
+    <div class="messages" id="messages" aria-live="polite">
+      <div class="intro" id="intro">
+        <h2>Where are you flying next?</h2>
+        <p>Answer a few short questions. You get the exact visa, what it costs, when to apply, and every document you need.</p>
+      </div>
+    </div>
+    <div class="quick" id="quick"></div>
+    <form id="form" autocomplete="off">
+      <button class="attach" id="attach" type="button" aria-label="Upload a document" title="Upload a document">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>
+      </button>
+      <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.pdf,.heic,image/*,application/pdf" hidden>
+      <input id="input" placeholder="Type your answer" aria-label="Your answer">
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <aside class="file" id="file" aria-label="Your visa file">
+    <div class="file-head">
+      <h2>Your visa file</h2>
+      <button class="hbtn close" id="closeFile" type="button">Close</button>
+    </div>
+    <div class="pass" id="pass"></div>
+    <div id="docs"></div>
+    <div id="result"></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const NAMES = {AT:"Austria",BE:"Belgium",BG:"Bulgaria",HR:"Croatia",CZ:"Czechia",DK:"Denmark",EE:"Estonia",FI:"Finland",FR:"France",DE:"Germany",GR:"Greece",HU:"Hungary",IS:"Iceland",IT:"Italy",LV:"Latvia",LI:"Liechtenstein",LT:"Lithuania",LU:"Luxembourg",MT:"Malta",NL:"Netherlands",NO:"Norway",PL:"Poland",PT:"Portugal",RO:"Romania",SK:"Slovakia",SI:"Slovenia",ES:"Spain",SE:"Sweden",CH:"Switzerland",GB:"United Kingdom",AE:"UAE",JP:"Japan",VN:"Vietnam",US:"USA",TH:"Thailand",SG:"Singapore",NP:"Nepal",BT:"Bhutan",MV:"Maldives",TR:"Turkey",SCHENGEN:"Schengen area"};
+  const STAMP = {
+    go: ["Ready to apply", "You can make this trip on time"],
+    at_risk: ["Apply with care", "Timing or the file needs attention"],
+    no_go: ["Plan won't work", "Change the plan, then try again"],
+    needs_expert: ["Expert review", "A visa expert will message you"],
+  };
+  const PURPOSE = {tourism:"Tourism", business:"Business", family_visit:"Family visit", conference:"Conference"};
+  const JOB = {salaried:"Salaried", self_employed:"Self-employed", business_owner:"Business owner", student:"Student", retired:"Retired", homemaker:"Homemaker", unemployed:"Not working"};
+
+  const $ = (id) => document.getElementById(id);
+  const messages = $("messages"), quick = $("quick"), input = $("input"), send = $("send");
+  let lang = "en", busy = false, lastVerdict = null;
+
+  const USER = (() => {
+    let id = null;
+    try { id = localStorage.getItem("va_user"); } catch (e) {}
+    if (!id) { id = "web-" + Math.random().toString(36).slice(2, 10); try { localStorage.setItem("va_user", id); } catch (e) {} }
+    return id;
+  })();
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function format(text) {
+    let html = "", inList = false;
+    for (const raw of esc(text).split("\n")) {
+      const line = raw.replace(/\*([^*]+)\*/g, "<b>$1</b>");
+      if (/^- /.test(line)) { if (!inList) { html += "<ul>"; inList = true; } html += "<li>" + line.slice(2) + "</li>"; continue; }
+      if (inList) { html += "</ul>"; inList = false; }
+      html += line === "" ? "<br>" : line + "<br>";
+    }
+    if (inList) html += "</ul>";
+    return html.replace(/(<br>)+$/, "");
+  }
+
+  function add(text, who) {
+    const div = document.createElement("div");
+    div.className = "msg " + who;
+    div.innerHTML = who === "bot" ? format(text) : esc(text);
+    messages.appendChild(div);
+  }
+
+  function quickReplies(text, data) {
+    quick.innerHTML = "";
+    const buttons = [];
+    if (/Reply AGREE|AGREE लिखें/.test(text)) {
+      buttons.push(["I agree", "AGREE"]);
+    } else if (data && data.collection && data.collection.needs_appointment && data.collection.case_state === "ready_to_file" && !data.collection.appointment_pref) {
+      ["Delhi", "Mumbai", "Bengaluru", "Chennai", "Kolkata", "Hyderabad"].forEach((c) => buttons.push([c, c]));
+    } else if (/Reply DELETE to confirm|DELETE लिखें/.test(text)) {
+      buttons.push(["Yes, delete everything", "DELETE"], ["Keep my data", "no"]);
+    }
+    if (buttons.length) {
+      for (const [label, value] of buttons) {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label;
+        b.onclick = () => submit(value, label);
+        quick.appendChild(b);
+      }
+      return;
+    }
+    if (data && data.collection && data.collection.current && PRE.includes(data.collection.case_state)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "Upload this document";
+      b.onclick = () => { uploadFor = data.collection.current; $("fileInput").click(); };
+      quick.appendChild(b);
+      for (const [label, value] of [["Do it later", "skip"], ["What's left?", "list"]]) {
+        const x = document.createElement("button");
+        x.type = "button"; x.textContent = label; x.className = "example";
+        x.onclick = () => submit(value, label);
+        quick.appendChild(x);
+      }
+      return;
+    }
+    const menu = [...text.matchAll(/^(\d+)\.\s+(.+)$/gm)];
+    if (menu.length >= 2) menu.forEach((m) => buttons.push([m[2], m[1]]));
+    else if (/YES or NO|YES या NO/.test(text)) buttons.push(["Yes", "yes"], ["No", "no"]);
+    else if (/Or reply NO|NO लिखें/.test(text)) buttons.push(["No visa like that", "no"]);
+    else if (/Reply START|START लिखें/.test(text)) buttons.push(["Start my documents", "START"], ["Plan another trip", "NEW"]);
+    const ex = text.match(/(?:Example|जैसे): (.+)$/m);
+    if (ex && !menu.length) buttons.push([ex[1], ex[1], "example"]);
+    if (data && data.llm) buttons.push(["Ask a question", null, "example ask"]);
+    for (const [label, value, cls] of buttons) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; if (cls) b.className = cls;
+      if (cls === "example") b.title = "Use this example";
+      b.onclick = value === null
+        ? () => { input.placeholder = "Ask anything about your visa, e.g. Do I need travel insurance?"; input.focus(); }
+        : () => submit(value, label);
+      quick.appendChild(b);
+    }
+  }
+
+  function setProgress(p) {
+    const pct = Math.max(0, Math.min(1, p)) * 100;
+    const f = pct / 100;
+    $("done").style.width = `calc(${f} * (100% - 22px) + 11px)`;
+    $("plane").style.left = `calc(${f} * (100% - 22px))`;
+  }
+
+  // One action at a time, in order: nothing typed or uploaded is ever dropped.
+  let queue = Promise.resolve();
+  const enqueue = (fn) => (queue = queue.then(fn, fn));
+
+  function submit(text, shown) {
+    if (!text.trim()) return;
+    return enqueue(() => doSubmit(text, shown));
+  }
+
+  async function doSubmit(text, shown) {
+    input.placeholder = "Type your answer";
+    busy = true; send.disabled = true;
+    if (shown !== null) add(shown || text, "me");
+    quick.innerHTML = "";
+    const typing = document.createElement("div");
+    typing.className = "typing"; typing.innerHTML = "<i></i><i></i><i></i>";
+    typing.setAttribute("aria-label", "Typing");
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+    try {
+      const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user_id: USER, text})});
+      typing.remove();
+      handle(await r.json());
+    } catch (e) {
+      typing.remove();
+      add("The server isn't answering. Start it with: uvicorn visa_agent.api:app --reload", "bot");
+    } finally {
+      busy = false; send.disabled = false;
+      messages.scrollTop = messages.scrollHeight;
+      input.focus();
+    }
+  }
+
+  function handle(data) {
+    for (const reply of data.replies) add(reply, "bot");
+    if (data.replies.length) quickReplies(data.replies[data.replies.length - 1], data);
+    lang = data.lang;
+    $("lang").textContent = lang === "hi" ? "English" : "हिंदी";
+    setProgress(data.progress);
+    renderPass(data.trip || {});
+    renderDocs(data.collection);
+    renderResult(data.result, !!data.collection, data.collection ? data.collection.case_state : null);
+    $("attach").classList.toggle("show", !!data.collection && (PRE.includes(data.collection.case_state) || data.collection.case_state === "more_info_requested"));
+    accessKey = data.key || accessKey;
+    currentDoc = data.collection && PRE.includes(data.collection.case_state) ? data.collection.current : null;
+    caseState = data.collection ? data.collection.case_state : null;
+  }
+
+  // While the expert works on the file, check for news every 8 seconds.
+  let caseState = null;
+  setInterval(async () => {
+    if (busy || !caseState || ["delivered", "closed"].includes(caseState)) return;
+    try {
+      const r = await fetch("/updates?user_id=" + encodeURIComponent(USER));
+      const data = await r.json();
+      const changed = data.replies.length || (data.collection && data.collection.case_state !== caseState);
+      if (changed) { handle(data); messages.scrollTop = messages.scrollHeight; }
+    } catch (e) {}
+  }, 8000);
+
+  let currentDoc = null, uploadFor = null, accessKey = "";
+  const PRE = ["collecting", "docs_complete", "in_review"];
+
+  function uploadFile(file, docId) {
+    if (!file) return;
+    return enqueue(() => doUpload(file, docId));
+  }
+
+  async function doUpload(file, docId) {
+    busy = true; send.disabled = true;
+    add("📎 " + file.name, "me");
+    quick.innerHTML = "";
+    const typing = document.createElement("div");
+    typing.className = "typing"; typing.innerHTML = "<i></i><i></i><i></i>";
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+    const form = new FormData();
+    form.append("user_id", USER);
+    if (docId) form.append("doc_id", docId);
+    form.append("file", file);
+    try {
+      const r = await fetch("/upload", {method: "POST", body: form});
+      typing.remove();
+      if (!r.ok) throw new Error(r.status);
+      handle(await r.json());
+    } catch (e) {
+      typing.remove();
+      add("The upload didn't go through. Check the file is under 10 MB and try again.", "bot");
+    } finally {
+      busy = false; send.disabled = false;
+      messages.scrollTop = messages.scrollHeight;
+    }
+  }
+
+  const STATUS = {pending: "Waiting", received: "Saved", ok: "Looks good", warn: "Needs attention", problem: "Send again"};
+
+  function renderDocs(col) {
+    const el = $("docs");
+    if (!col) { el.innerHTML = ""; return; }
+    const mine = col.items.filter((i) => !i.prepared_by_us);
+    const total = mine.length;
+    const done = mine.filter((i) => i.status !== "pending").length;
+    const inReview = col.case_state === "in_review";
+    const st = col.case_state;
+    const names = ["Documents", "Expert review"].concat(col.needs_appointment ? ["Appointment"] : [], ["Submitted", "Decision"]);
+    const stageOf = {collecting: 1, docs_complete: 2, in_review: 2,
+                     ready_to_file: col.needs_appointment ? 3 : 4, slot_booked: col.needs_appointment ? 4 : 4,
+                     submitted: names.length, biometrics_done: names.length, more_info_requested: names.length,
+                     approved: names.length + 1, refused: names.length + 1, delivered: names.length + 1, closed: names.length + 1};
+    // "Submitted" is the second-last step, "Decision" the last
+    let stage = stageOf[st] || 1;
+    const submittedStep = names.length - 1, decisionStep = names.length;
+    if (st === "ready_to_file") stage = col.needs_appointment ? 3 : submittedStep;
+    if (["slot_booked", "submitted", "biometrics_done", "more_info_requested"].includes(st)) stage = submittedStep;
+    if (["approved", "refused"].includes(st)) stage = decisionStep;
+    if (["delivered", "closed"].includes(st)) stage = decisionStep + 1;
+    const steps = names.map((name, k) => `<div class="${k + 1 < stage ? "done" : k + 1 === stage ? "now" : ""}">${name}</div>`).join("");
+    const SUB = {collecting: `${done} of ${total} sent`, in_review: "All in. Our visa expert is checking them now.",
+                 ready_to_file: col.needs_appointment ? "File approved. Next: your appointment." : "File approved. We're filing your e-visa.",
+                 slot_booked: "Appointment booked.", submitted: "With the consulate" + (col.reference ? ` (ref. ${col.reference})` : "") + ".",
+                 biometrics_done: "Biometrics done. The consulate is deciding.", more_info_requested: "The consulate asked for more. See the chat.",
+                 approved: "Visa approved.", refused: "Visa refused. Our expert will contact you.", delivered: "Passport and visa delivered.", closed: "Case closed."};
+    const sub = SUB[st] || "";
+    let pre = `<div class="card2"><h3>Your application</h3><div class="track" style="--n:${names.length}" aria-label="Progress">${steps}</div><p>${esc(sub)}</p></div>`;
+    if (col.pack_ready) {
+      pre += `<div class="card2"><h3>Submission pack</h3><p>Cover letter, day-wise itinerary and your form details. Check every detail and sign the cover letter.</p>
+        <a class="dl" target="_blank" rel="noopener" href="/my/pack?user_id=${encodeURIComponent(USER)}&key=${encodeURIComponent(accessKey)}">Open my pack (PDF)</a></div>`;
+    }
+    if (col.needs_appointment && !PRE.includes(st)) {
+      let a = `<div class="card2"><h3>Appointment</h3>`;
+      if (col.appointment) {
+        a += `<p><b style="color:var(--ink)">${esc(fmtDate(col.appointment.date))}</b>${col.appointment.city ? " in " + esc(col.appointment.city) : ""}. Bring your original passport, old passports and the printed pack.</p>`;
+      } else if (!col.appointment_pref) {
+        a += `<p>Choose the city where you can go to the visa centre. Tap a city below the chat.</p>`;
+      } else {
+        a += `<p>City: <b style="color:var(--ink)">${esc(col.appointment_pref.city)}</b>. We alert you the moment a slot opens. Book it on the official site with your own account.</p>`;
+        a += col.open_slots.length ? col.open_slots.map((r) => `<div class="slot"><span>${esc(fmtDate(r.date))}${r.note ? ` <span style="color:var(--muted)">(${esc(r.note)})</span>` : ""}</span><button class="up" type="button" data-booked="${esc(r.date)}">I booked this</button></div>`).join("")
+          : `<p>No open slots yet.</p>`;
+      }
+      pre += a + `</div>`;
+    }
+    if (!PRE.includes(st) && col.history) {
+      const WORD = {ready_to_file: "File approved by expert", slot_booked: "Appointment booked", submitted: "Submitted", biometrics_done: "Biometrics done",
+                    more_info_requested: "Consulate asked for more", approved: "Visa approved", refused: "Visa refused", delivered: "Delivered", closed: "Closed",
+                    in_review: "Sent to expert", collecting: "Collecting documents"};
+      const rows = col.history.filter((x) => WORD[x.state]).slice(-6).reverse();
+      pre += `<div class="card2"><h3>Updates</h3><ul class="timeline">${rows.map((x) => `<li>${esc(WORD[x.state])}<time>${esc(new Date(x.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"}))}</time></li>`).join("")}</ul></div>`;
+    }
+    let h = pre + `<details class="docs-file" ${PRE.includes(st) ? "open" : ""}><summary style="cursor:pointer;list-style:none"><h3 style="display:inline">Documents</h3> <span class="sub" style="display:inline">${done} of ${total}</span></summary>` +
+            (st === "collecting" ? `<div class="meter" style="margin-top:10px"><div style="width:${Math.round(done / total * 100)}%"></div></div>` : "");
+    for (const it of col.items) {
+      const cur = it.id === col.current;
+      const locked = it.prepared_by_us || it.expert === "approved" || st === "ready_to_file" || (it.status === "ok" && st !== "collecting");
+      const btn = locked || it.status === "ok" ? "" : `<button class="up" type="button" data-doc="${esc(it.id)}">${it.status === "pending" ? "Upload" : "Replace"}</button>`;
+      const chip = it.prepared_by_us ? `<span class="chip ok">${it.later ? "After booking" : "We prepare it"}</span>`
+                 : it.expert === "approved" ? `<span class="chip approved">Expert approved</span>`
+                 : `<span class="chip ${esc(it.status)}">${esc(STATUS[it.status] || it.status)}</span>`;
+      h += `<div class="doc${cur ? " current" : ""}"><div class="name">${esc(it.label)}</div>` +
+           `<div class="doc-right">${chip}${btn}</div>` +
+           (it.messages && it.messages.length && it.status !== "ok" && !it.prepared_by_us ? `<div class="msg-line">${esc(it.messages[0])}</div>` : "") + `</div>`;
+    }
+    h += `</details><button class="erase" type="button" id="erase">Delete my data</button>`;
+    el.innerHTML = h;
+    el.querySelectorAll(".up[data-doc]").forEach((b) => b.onclick = () => { uploadFor = b.dataset.doc; $("fileInput").click(); });
+    el.querySelectorAll("[data-booked]").forEach((b) => b.onclick = () => {
+      const d = new Date(b.dataset.booked + "T00:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
+      submit("booked " + d, "I booked " + d);
+    });
+    $("erase").onclick = () => submit("delete my data", "Delete my data");
+  }
+
+  const fmtDate = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}) : "-";
+
+  function mrz(trip) {
+    const codes = (trip.stops || []).map(([c]) => c).join("<");
+    const d = (trip.depart || "").replaceAll("-", "").slice(2);
+    return ("P<IND" + "VISA<AGENT<<" + (codes || "PLANNING") + "<<" + d).padEnd(60, "<").slice(0, 60);
+  }
+
+  function renderPass(trip) {
+    const stops = trip.stops || [];
+    const el = $("pass");
+    if (!stops.length) {
+      el.innerHTML = `<div class="placeholder">Your route, dates and details fill in here as you answer.</div><div class="mrz">${esc(mrz(trip))}</div>`;
+      return;
+    }
+    let route = `<div class="stop"><div class="code">IN</div><div class="name">India<br>&nbsp;</div></div>`;
+    for (const [c, n] of stops) {
+      route += `<div class="hop"></div><div class="stop"><div class="code">${esc(c)}</div><div class="name">${esc(NAMES[c] || c)}<br>${n} night${n === 1 ? "" : "s"}</div></div>`;
+    }
+    const fields = [];
+    if (trip.depart) fields.push(["Leave", fmtDate(trip.depart)], ["Return", fmtDate(trip.return)]);
+    if (trip.purpose) fields.push(["Purpose", PURPOSE[trip.purpose] || trip.purpose]);
+    if (trip.employment) fields.push(["Work", JOB[trip.employment] || trip.employment]);
+    if (trip.age !== undefined) fields.push(["Age", trip.age]);
+    if (trip.passport_expires) fields.push(["Passport valid to", fmtDate(trip.passport_expires)]);
+    if (trip.schengen_used !== undefined) fields.push(["Schengen visas, last 3 years", trip.schengen_used]);
+    if (trip.past_refusal !== undefined) fields.push(["Past refusal", trip.past_refusal ? "Yes" : "No"]);
+    el.innerHTML = `<div class="pass-top"><div class="route">${route}</div></div>` +
+      (fields.length ? `<div class="perf"></div><div class="pass-bottom">${fields.map(([k, v]) => `<div class="field"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>` : "") +
+      `<div class="mrz">${esc(mrz(trip))}</div>`;
+  }
+
+  function renderResult(result, collecting, caseState) {
+    const area = $("result");
+    if (!result) { area.innerHTML = ""; lastVerdict = null; return; }
+    const [big, line] = STAMP[result.verdict] || [result.verdict, ""];
+    const today = new Date().toLocaleDateString("en-GB", {day: "2-digit", month: "short", year: "numeric"}).toUpperCase();
+    const isNew = lastVerdict !== JSON.stringify(result);
+    lastVerdict = JSON.stringify(result);
+    let h = `<div class="stamp-wrap"><div class="stamp ${result.verdict}${isNew ? " land" : ""}" role="status"><div class="big">${esc(big)}</div><div class="small">CHECKED ${esc(today)}</div></div></div>`;
+    h += `<p class="verdict-line">${esc(line)}</p>`;
+
+    for (const a of result.authorisations) {
+      const dest = NAMES[a.destination] || a.destination;
+      if (a.kind === "visa_free") {
+        h += `<div class="visa free"><h3>${esc(dest)}</h3><div class="type">No visa needed</div>` +
+             a.checklist.map((d) => `<div style="font-size:14px">Carry: ${esc(d.label)}</div>`).join("") + `</div>`;
+        continue;
+      }
+      const t = a.timeline;
+      const rows = [];
+      if (a.destination === "SCHENGEN") rows.push(["Apply to", NAMES[a.apply_to] || a.apply_to]);
+      a.fees.forEach((f) => rows.push([f.label, f.amount === null ? "To confirm" : f.amount === 0 ? "Free" : `${f.amount} ${f.currency}`]));
+      if (t.planned_submit) rows.push(["Submit around", fmtDate(t.planned_submit)]);
+      if (t.latest_submit) rows.push(["Last day to submit", fmtDate(t.latest_submit)]);
+      if (t.est_decision_by) rows.push(["Decision by", fmtDate(t.est_decision_by) + (t.est_decision_worst && t.est_decision_worst !== t.est_decision_by ? `<span class="later">can take until ${fmtDate(t.est_decision_worst)}</span>` : ""), true]);
+      h += `<div class="visa"><h3>${esc(dest)}</h3><div class="type">${esc(a.option_name)}</div><dl class="facts">` +
+        rows.map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("") + `</dl>`;
+      if (a.checklist.length && !collecting) {
+        h += `<details class="docs"><summary><span>Documents</span><span class="count">${a.checklist.length} <span class="chev">▾</span></span></summary><ul>` +
+          a.checklist.map((d) => `<li><label><input type="checkbox"><span>${esc(d.label)}</span></label></li>`).join("") + `</ul></details>`;
+      }
+      h += `</div>`;
+    }
+    const notes = result.flags.filter((f) => f.severity !== "info" || ["cascade_eligible", "too_early"].includes(f.code));
+    if (notes.length) h += `<div class="notes">` + notes.map((f) => `<div class="note ${f.severity}">${esc(f.message)}</div>`).join("") + `</div>`;
+    if (result.unreviewed_rules) h += `<p class="fine">Our visa expert is still checking these rules. Fees and dates will be confirmed before you apply.</p>`;
+    if (caseState && !PRE.includes(caseState)) {
+      h = `<details class="card2"><summary style="cursor:pointer"><h3 style="display:inline">Your visa plan</h3></summary><div style="margin-top:10px">` +
+          h.replace(/ land"/g, '"').replace(/class="stamp-wrap"/, 'class="stamp-wrap" style="padding:10px 0"') + `</div></details>`;
+    }
+    area.innerHTML = h;
+    if (isNew && window.innerWidth <= 960) $("showFile").textContent = "See result";
+  }
+
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); const v = input.value; input.value = ""; submit(v); });
+  $("newTrip").onclick = () => {
+    [...messages.querySelectorAll(".msg, .typing")].forEach((n) => n.remove());
+    $("showFile").textContent = "Your file";
+    submit("NEW", null);
+  };
+  $("lang").onclick = () => submit(lang === "hi" ? "english" : "hindi", null);
+  $("attach").onclick = () => { uploadFor = null; $("fileInput").click(); };   // server uses the current document
+  $("fileInput").onchange = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) uploadFile(f, uploadFor);
+  };
+  // drag a file onto the chat
+  const chatEl = document.querySelector(".chat");
+  chatEl.addEventListener("dragover", (e) => { if (currentDoc) e.preventDefault(); });
+  chatEl.addEventListener("drop", (e) => {
+    if (!currentDoc) return;
+    e.preventDefault();
+    const f = e.dataTransfer.files[0];
+    if (f) uploadFile(f, currentDoc);
+  });
+  $("showFile").onclick = () => { $("file").classList.add("open"); $("file").scrollTop = 0; };
+  $("closeFile").onclick = () => $("file").classList.remove("open");
+
+  renderPass({});
+  submit("NEW", null);
+  input.focus();
+})();
+</script>
+</body>
+</html>

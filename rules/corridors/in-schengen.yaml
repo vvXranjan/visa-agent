@@ -1,0 +1,82 @@
+# Indian passport holders resident in India -> Schengen short-stay (type C) visa.
+# Status stays "draft" until a visa expert checks every line against the sources
+# and sets status: approved + approved_by.
+id: in-schengen
+version: 1
+nationality: IN
+destination: SCHENGEN
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 3      # valid 3 months after leaving the Schengen area
+  max_age_years: 10           # issued within the last 10 years
+  min_blank_pages: 2
+
+options:
+  - id: schengen-c
+    kind: embassy_visa
+    name: Schengen short-stay visa (type C)
+    max_stay_days: 90         # 90 days in any 180-day period
+    purposes: [tourism, business, family_visit, conference]
+    channel: "VFS Global for most countries; BLS International for Spain; TLScontact for some"
+    fees:
+      - {label: Visa fee, amount: 90, currency: EUR, applies_to: adult}
+      - {label: Visa fee, amount: 45, currency: EUR, applies_to: child_6_12}
+      - {label: Visa fee, amount: 0, currency: EUR, applies_to: child_under_6}
+      - {label: Service centre fee, amount: null, currency: EUR, applies_to: all,
+         note: "Varies by centre and country. Fill from each VFS/BLS country page before launch."}
+    timing:
+      earliest_submit_days_before: 180   # not earlier than 6 months before travel
+      latest_submit_days_before: 15      # at least 15 days before travel
+      processing_days_typical: 15
+      processing_days_max: 45
+    documents:
+      - {id: application_form, label: Signed visa application form}
+      - {id: photo, label: "Photo 35 x 45 mm, light background, taken in last 6 months"}
+      - {id: passport, label: "Passport + copies of old visas"}
+      - {id: insurance, label: "Travel medical insurance, min EUR 30,000, valid in all Schengen states for the full stay"}
+      - {id: itinerary, label: Day-wise itinerary and flight reservation}
+      - {id: accommodation, label: Hotel bookings or invitation for every night}
+      - {id: bank_statement, label: Bank statement for the last months the consulate asks for}
+      - {id: cover_letter, label: Cover letter explaining purpose and plan}
+      - {id: salary_slips, label: Recent salary slips, when: "employment == salaried"}
+      - {id: employer_leave_letter, label: Employer letter with leave approval, when: "employment == salaried"}
+      - {id: itr, label: Income tax returns (ITR), when: "employment in [salaried, self_employed, business_owner]"}
+      - {id: business_proof, label: "Business registration / GST proof", when: "employment in [self_employed, business_owner]"}
+      - {id: student_letter, label: "Letter from school/college + student ID", when: "employment == student"}
+      - {id: pension_proof, label: Pension or retirement income proof, when: "employment == retired"}
+      - {id: sponsor_letter, label: "Sponsor letter + sponsor's bank statement and ITR", when: "employment in [unemployed, homemaker, student]"}
+      - {id: minor_consent, label: "Parents' consent letter + birth certificate", when: "age < 18"}
+      - {id: refusal_explanation, label: "Copy of past refusal + note on what changed", when: past_refusal}
+    notes:
+      - "Cascade rule for Indians resident in India: after 2 Schengen visas lawfully used in the last 3 years, a 2-year multiple-entry visa can be issued; after that, 5 years."
+      - "Paid centre services (Prime Time, Premium Lounge, Visa at Your Doorstep) do not change processing time or the decision."
+      - "Entry/Exit System (EES) records fingerprints and a face image at the Schengen border since 10 Apr 2026."
+
+# Non-issuance rate for applications lodged in India, 2025 (European Commission data via press).
+refusal_rate_pct:
+  _all: 15.8
+  DE: 10.5
+  CH: 13.6
+  IT: 12.7
+  SI: 46.1
+  BG: 37.0
+  GR: 33.0
+
+sources:
+  - url: https://home-affairs.ec.europa.eu/policies/schengen-borders-and-visa/visa-policy/applying-schengen-visa_en
+    title: EU Home Affairs - Applying for a Schengen visa (fees, 15 days to 6 months)
+    checked_on: 2026-12-06
+  - url: https://www.eeas.europa.eu/delegations/india/india-benefit-new-cascade-visa-regime_en
+    title: EU Delegation to India - cascade regime
+    checked_on: 2026-12-06
+  - url: https://www.business-standard.com/immigration/schengen-visa-1-15-million-indians-apply-in-2025-15-8-rejected-126113000418_1.html
+    title: Business Standard - 2025 Schengen data for India
+    checked_on: 2026-12-06
+  - url: https://www.latestly.com/lifestyle/travel/1-in-6-indians-denied-schengen-visa-in-2025-check-country-wise-rejection-rates-7452549.html
+    title: Country-wise refusal rates for India, 2025
+    checked_on: 2026-12-06
+
+notes:
+  - "Refusal rates are used only to flag risk. Never advise a false main destination to dodge a strict consulate."

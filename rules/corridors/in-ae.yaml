@@ -1,0 +1,75 @@
+id: in-ae
+version: 1
+nationality: IN
+destination: AE
+status: draft
+approved_by: null
+
+passport:
+  months_after_return: 6
+  min_blank_pages: 1
+
+options:
+  - id: ae-voa-14
+    kind: visa_on_arrival
+    name: UAE visa on arrival, 14 days (extendable once by 14)
+    max_stay_days: 14
+    priority: 10
+    purposes: [tourism, family_visit]
+    eligible_if: "holds_any(US, GB, SCHENGEN, JP, KR, AU, CA, SG, NZ)"
+    channel: "On arrival / GDRFA Dubai digital channels"
+    fees:
+      - {label: Issuance fee, amount: 100, currency: AED, applies_to: all}
+    timing:
+      processing_days_typical: 0
+    documents:
+      - {id: passport, label: Passport}
+      - {id: qualifying_visa, label: "Valid US visa/green card, or UK/EU/Japan/Korea/Australia/Canada/Singapore/NZ visa or residence permit"}
+      - {id: return_ticket, label: Return ticket}
+      - {id: accommodation, label: Hotel booking}
+    notes:
+      - "Rules changed in June 2026 and earlier in 2026. Some reports say eligible Indians must now apply online before travel. Expert to confirm current channel."
+
+  - id: ae-voa-60
+    kind: visa_on_arrival
+    name: UAE visa on arrival, 60 days (single entry, not extendable)
+    max_stay_days: 60
+    priority: 11
+    purposes: [tourism, family_visit]
+    eligible_if: "holds_any(US, GB, SCHENGEN, JP, KR, AU, CA, SG, NZ)"
+    channel: "On arrival / GDRFA Dubai digital channels"
+    fees:
+      - {label: Issuance fee, amount: 250, currency: AED, applies_to: all}
+    documents:
+      - {id: passport, label: Passport}
+      - {id: qualifying_visa, label: Qualifying visa or residence permit (see 14-day option)}
+      - {id: return_ticket, label: Return ticket}
+
+  - id: ae-tourist-evisa
+    kind: e_visa
+    name: UAE tourist e-visa (30 or 60 days)
+    max_stay_days: 60
+    priority: 50
+    purposes: [tourism, family_visit]
+    channel: "Airlines, licensed agents, ICP / GDRFA portals"
+    fees: []     # varies by channel; fill from ICP before launch
+    timing:
+      processing_days_typical: 3
+      latest_submit_days_before: 4
+      recommended_submit_days_before: 30   # ops choice; e-visa entry window to be confirmed
+    documents:
+      - {id: passport, label: Passport front and back}
+      - {id: photo, label: Passport-style photo}
+      - {id: return_ticket, label: Return ticket}
+      - {id: accommodation, label: Hotel booking}
+      - {id: bank_statement, label: Bank statement (some channels)}
+    notes:
+      - "Default route for Indians without a qualifying visa."
+
+sources:
+  - url: https://www.esquireindia.co.in/lifestyle/travel/uae-visa-on-arrival-for-indian-travellers-2026-dubai-eligibility-costs-and-how-to-apply
+    title: Dubai visa on arrival for Indians 2026
+    checked_on: 2026-12-06
+  - url: https://www.godigit.com/international-travel-insurance/visa/dubai-tourist-visa-for-indians
+    title: Dubai visa fees for Indians (VoA AED 100 / 250)
+    checked_on: 2026-12-06

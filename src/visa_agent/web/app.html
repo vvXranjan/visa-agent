@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My visa file · Visa Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1b2a4a; --navy-2: #24385f; --navy-3: #2e4675; --gold: #c9a44c; --gold-soft: #f3ecd8;
+    --paper: #eef2f5; --sheet: #fff; --ink: #13203a; --muted: #5d6a7e; --rule: #d6dde6; --rule-2: #e7ecf1;
+    --go: #1e7f55; --go-soft: #e4efe9; --care: #a86a12; --care-soft: #fbf0dc; --stop: #c2362f; --stop-soft: #f9e4e2;
+    --serif: "Young Serif", Georgia, serif; --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Space Mono", ui-monospace, monospace;
+    --side: 248px;
+  }
+  * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  html, body { height: 100%; overflow-x: clip; }
+  body { margin: 0; font-family: var(--sans); color: var(--ink); background: var(--paper); font-size: 16px; line-height: 1.5; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* ---------- shell ---------- */
+  .side { position: fixed; inset: 0 auto 0 0; width: var(--side); background: var(--navy); color: #fff; display: flex; flex-direction: column; padding: 20px 14px; z-index: 20; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-size: 19px; padding: 4px 8px 22px; }
+  .emblem { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--gold); display: grid; place-items: center; flex-shrink: 0; }
+  .tabs { display: flex; flex-direction: column; gap: 4px; }
+  .tab { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; color: #c9d2e2; padding: 11px 12px; border-radius: 12px; text-align: left; font-weight: 500; position: relative; }
+  .tab:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .tab[aria-current="page"] { background: var(--navy-2); color: #fff; }
+  .tab[aria-current="page"]::before { content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--gold); }
+  .tab svg { flex-shrink: 0; }
+  .tab .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .tab.locked { color: #7d8aa3; }
+  .side-pass { margin-top: auto; background: var(--navy-2); border-radius: 14px; padding: 14px; font-size: 13.5px; color: #c9d2e2; }
+  .side-pass .route { font-family: var(--serif); color: #fff; font-size: 20px; margin: 2px 0 4px; word-break: break-word; }
+  .side-pass .mrz { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: #7d8aa3; margin-top: 10px; overflow: hidden; white-space: nowrap; }
+  .side-links { display: flex; gap: 14px; padding: 14px 8px 0; font-size: 13.5px; }
+  .side-links button { background: none; border: 0; color: #c9d2e2; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+  .top { display: none; }
+  main { margin-left: var(--side); min-height: 100%; padding: 32px 40px 120px; }
+  .view { max-width: 980px; margin: 0 auto; }
+  .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.1; margin: 0; color: var(--navy); }
+  .view-head p { margin: 6px 0 0; color: var(--muted); }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: 22px; color: var(--navy); margin: 0 0 6px; }
+  h3 { margin: 0; font-size: 17px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 700; text-decoration: none; }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn.primary:hover { background: var(--navy-3); }
+  .btn.gold { background: var(--gold); color: var(--navy); }
+  .btn.gold:hover { background: #d6b25c; }
+  .btn.quiet { background: var(--sheet); color: var(--navy); border: 1.5px solid var(--rule); }
+  .btn.quiet:hover { border-color: var(--navy); }
+  .btn.danger { background: var(--stop); color: #fff; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--navy-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+  .card { background: var(--sheet); border-radius: 16px; padding: 22px; }
+
+  /* ---------- wizard ---------- */
+  .wiz > * { min-width: 0; }
+  .wiz { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+  .wiz-main { background: var(--sheet); border-radius: 20px; overflow: hidden; }
+  .wiz-progress { display: flex; gap: 4px; padding: 18px 26px 0; }
+  .wiz-progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--rule-2); }
+  .wiz-progress i.on { background: var(--gold); }
+  .wiz-body { padding: 22px 26px 8px; min-height: 360px; }
+  .wiz-count { font-size: 13.5px; color: var(--muted); margin: 0 0 4px; }
+  .wiz-body h2 { font-size: clamp(24px, 2.6vw, 30px); margin-bottom: 4px; }
+  .wiz-body .hint { color: var(--muted); margin: 0 0 20px; }
+  .wiz-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 26px 22px; border-top: 1px solid var(--rule-2); }
+  .err { background: var(--stop-soft); color: #8a2620; border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; font-size: 15px; }
+  .err .btn { margin-top: 10px; padding: 8px 14px; }
+
+  .search { position: relative; }
+  .search input { width: 100%; border: 1.5px solid var(--rule); border-radius: 14px; padding: 14px 16px 14px 46px; font-size: 17px; background: var(--sheet); }
+  .search input:focus { border-color: var(--navy); outline: none; }
+  .search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .suggest { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 14px 34px rgba(19,32,58,.14); z-index: 10; max-height: 280px; overflow-y: auto; padding: 6px; }
+  .suggest button { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 10px; }
+  .suggest button.on, .suggest button:hover { background: var(--paper); }
+  .suggest small { color: var(--muted); font-size: 12.5px; }
+  .popular { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .popular span { color: var(--muted); font-size: 14px; align-self: center; margin-right: 2px; }
+  .chip-btn { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 999px; padding: 6px 14px; font-size: 14.5px; }
+  .chip-btn:hover { border-color: var(--navy); }
+  .chip-btn.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+  .stops { display: grid; gap: 10px; margin-top: 18px; }
+  .stop-row { display: grid; grid-template-columns: 28px 1fr auto auto; align-items: center; gap: 12px; background: var(--paper); border-radius: 14px; padding: 10px 12px 10px 14px; }
+  .stop-row .n { font-family: var(--serif); color: var(--navy); }
+  .stop-row .nm { font-weight: 600; }
+  .stop-row .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .stepper { display: inline-flex; align-items: center; background: var(--sheet); border-radius: 10px; border: 1.5px solid var(--rule); }
+  .stepper button { border: 0; background: none; width: 34px; height: 34px; font-size: 18px; color: var(--navy); }
+  .stepper output { min-width: 64px; text-align: center; font-weight: 600; font-size: 14.5px; }
+  .x { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; }
+  .x:hover { background: var(--rule-2); color: var(--ink); }
+  .empty-stops { border: 1.5px dashed var(--rule); border-radius: 14px; padding: 18px; color: var(--muted); text-align: center; margin-top: 18px; }
+
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14.5px; }
+  .field input { border: 1.5px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-weight: 400; font-size: 16px; background: var(--sheet); }
+  .field input:focus { border-color: var(--navy); outline: none; }
+  .field small { font-weight: 400; color: var(--muted); }
+  .trip-len { margin-top: 16px; background: var(--paper); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .trip-len.warn { background: var(--care-soft); }
+
+  .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .opt { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 16px; padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 8px; min-height: 104px; }
+  .opt:hover { border-color: var(--navy-3); }
+  .opt[aria-pressed="true"] { border-color: var(--navy); background: #f4f7fb; box-shadow: inset 0 0 0 1px var(--navy); }
+  .opt svg { color: var(--navy-2); }
+  .opt b { font-size: 16px; }
+  .opt small { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+  .options.two { grid-template-columns: 1fr 1fr; }
+
+  .big-num { display: flex; align-items: center; gap: 16px; }
+  .big-num .stepper button { width: 52px; height: 52px; font-size: 24px; }
+  .big-num .stepper input { width: 90px; text-align: center; border: 0; font-family: var(--serif); font-size: 34px; color: var(--navy); background: none; -moz-appearance: textfield; }
+  .big-num .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .held-list { display: grid; gap: 10px; margin-top: 14px; }
+  .held-row { display: grid; grid-template-columns: 1fr 150px auto; gap: 10px; align-items: center; background: var(--paper); border-radius: 12px; padding: 8px 10px 8px 14px; }
+  .held-row select { border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 10px; background: var(--sheet); }
+
+  .summary { position: sticky; top: 24px; }
+  .ticket { background: var(--sheet); border-radius: 18px; overflow: hidden; }
+  .ticket-head { background: var(--navy); color: #fff; padding: 14px 18px; }
+  .ticket-head small { color: var(--gold); font-weight: 700; font-size: 12.5px; letter-spacing: .4px; }
+  .ticket-head .route { font-family: var(--serif); font-size: 22px; line-height: 1.2; margin-top: 4px; word-break: break-word; }
+  .ticket dl { margin: 0; padding: 14px 18px; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14.5px; }
+  .ticket dt { color: var(--muted); }
+  .ticket dd { margin: 0; text-align: right; font-weight: 600; }
+  .ticket .mrz { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.2px; color: #8a96a8; background: #f6f8fa; padding: 8px 18px; white-space: nowrap; overflow: hidden; }
+  .summary p { color: var(--muted); font-size: 13.5px; margin: 12px 4px; }
+
+  .checking { display: grid; place-items: center; text-align: center; min-height: 360px; padding: 30px; }
+  .checking .globe { animation: spin 2.4s linear infinite; color: var(--gold); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .checking ol { list-style: none; padding: 0; margin: 18px 0 0; text-align: left; display: grid; gap: 6px; color: var(--muted); font-size: 15px; }
+  .checking li.done { color: var(--go); }
+  .checking li.done::before { content: "✓ "; }
+  .checking li.now { color: var(--ink); font-weight: 600; }
+
+  /* ---------- plan ---------- */
+  .verdict { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; background: var(--sheet); border-radius: 20px; padding: 26px 30px; margin-bottom: 18px; }
+  .stamp { width: 168px; height: 168px; border-radius: 50%; border: 4px double currentColor; display: grid; place-items: center; text-align: center; transform: rotate(-8deg); padding: 18px; font-family: var(--serif); }
+  .stamp .big { font-size: 22px; line-height: 1.05; }
+  .stamp .small { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; margin-top: 8px; }
+  .stamp.go { color: var(--go); } .stamp.at_risk { color: var(--care); } .stamp.no_go { color: var(--stop); } .stamp.needs_expert { color: var(--navy-2); }
+  .stamp.land { animation: land .55s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes land { from { transform: rotate(-8deg) scale(1.8); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+  .verdict h2 { font-size: clamp(24px, 2.8vw, 32px); }
+  .verdict p { margin: 0 0 16px; color: var(--muted); }
+  .verdict .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 640px) { .verdict { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 22px; } .verdict .acts { justify-content: center; } .stamp { width: 140px; height: 140px; } }
+
+  .tl { background: var(--sheet); border-radius: 20px; padding: 22px 30px 26px; margin-bottom: 18px; }
+  .tl-track { position: relative; height: 4px; background: var(--rule-2); border-radius: 4px; margin: 56px 10px 60px; }
+  .tl-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold); border-radius: 4px; }
+  .tl-pt { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+  .tl-pt i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--sheet); border: 3px solid var(--navy); }
+  .tl-pt.today i { border-color: var(--gold); background: var(--gold); }
+  .tl-pt.deadline i { border-color: var(--stop); }
+  .tl-pt.travel i { width: 18px; height: 18px; background: var(--navy); }
+  .tl-pt span { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; text-align: center; line-height: 1.25; }
+  .tl-pt span b { display: block; font-size: 13.5px; }
+  .tl-pt.up span { bottom: 22px; } .tl-pt.down span { top: 22px; }
+  .tl-pt.edge-l span { left: 0; transform: none; text-align: left; } .tl-pt.edge-r span { left: auto; right: 0; transform: none; text-align: right; }
+  .tl-list { display: none; }
+  @media (max-width: 720px) {
+    .tl-track { display: none; }
+    .tl-list { display: grid; list-style: none; padding: 0; margin: 14px 0 0; gap: 0; }
+    .tl-list li { display: grid; grid-template-columns: 18px 1fr auto; gap: 12px; padding: 10px 0; position: relative; font-size: 15px; }
+    .tl-list li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--navy); margin-top: 5px; box-sizing: border-box; }
+    .tl-list li.today::before { background: var(--gold); border-color: var(--gold); }
+    .tl-list li.deadline::before { border-color: var(--stop); }
+    .tl-list li + li { border-top: 1px solid var(--rule-2); }
+    .tl-list time { color: var(--muted); }
+  }
+
+  .visas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .visa { background: var(--sheet); border-radius: 18px; padding: 20px 22px; }
+  .visa .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .visa .cc { font-family: var(--serif); font-size: 30px; color: var(--navy); }
+  .visa .type { color: var(--muted); font-size: 14.5px; margin: 2px 0 12px; }
+  .badge { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .badge.e_visa, .badge.visa_on_arrival { background: var(--go-soft); color: var(--go); }
+  .badge.embassy_visa { background: var(--gold-soft); color: #6b5212; }
+  .badge.visa_free { background: #e7ecf6; color: var(--navy-2); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 14.5px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; text-align: right; font-weight: 600; }
+  .facts dd small { display: block; font-weight: 400; color: var(--care); font-size: 12.5px; }
+  .visa details { margin-top: 14px; border-top: 1px solid var(--rule-2); padding-top: 12px; }
+  .visa summary { cursor: pointer; font-weight: 600; color: var(--navy-2); list-style: none; display: flex; justify-content: space-between; }
+  .visa summary::-webkit-details-marker { display: none; }
+  .visa summary::after { content: "Show"; font-weight: 500; font-size: 13.5px; color: var(--muted); }
+  .visa details[open] summary::after { content: "Hide"; }
+  .visa ul { margin: 10px 0 0; padding-left: 18px; font-size: 14.5px; color: var(--ink); display: grid; gap: 4px; }
+  .notes { display: grid; gap: 10px; margin-bottom: 18px; }
+  .note { border-radius: 14px; padding: 13px 16px 13px 44px; position: relative; font-size: 15px; background: var(--sheet); }
+  .note::before { position: absolute; left: 16px; top: 13px; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; }
+  .note.warn { background: var(--care-soft); } .note.warn::before { content: "!"; background: var(--care); }
+  .note.block { background: var(--stop-soft); } .note.block::before { content: "!"; background: var(--stop); }
+  .note.info::before { content: "i"; background: var(--navy-3); }
+  .fine { color: var(--muted); font-size: 13.5px; }
+
+  /* ---------- documents ---------- */
+  .doc-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; background: var(--sheet); border-radius: 20px; padding: 20px 24px; margin-bottom: 18px; }
+  @media (max-width: 640px) { .doc-hero { grid-template-columns: auto 1fr; } .doc-hero .btn { grid-column: 1 / -1; } }
+  .ring { width: 86px; height: 86px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 21px; color: var(--navy); font-weight: 400; }
+  .doc-hero p { margin: 4px 0 0; color: var(--muted); }
+  .doc-group { margin: 26px 0 10px; display: flex; align-items: baseline; gap: 10px; }
+  .doc-group h2 { margin: 0; font-size: 20px; }
+  .doc-group span { color: var(--muted); font-size: 14px; }
+  .docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .doc { background: var(--sheet); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border: 2px solid transparent; position: relative; transition: border-color .15s, background .15s; }
+  .doc.current { border-color: var(--gold); }
+  .doc.drag { border-color: var(--navy); border-style: dashed; background: #f4f7fb; }
+  .doc .head { display: flex; gap: 12px; align-items: flex-start; }
+  .doc .ico { width: 38px; height: 38px; border-radius: 10px; background: var(--paper); display: grid; place-items: center; flex-shrink: 0; color: var(--navy-2); }
+  .doc.ok .ico, .doc.approved .ico { background: var(--go-soft); color: var(--go); }
+  .doc.problem .ico { background: var(--stop-soft); color: var(--stop); }
+  .doc.warn .ico { background: var(--care-soft); color: var(--care); }
+  .doc .lbl { font-weight: 600; line-height: 1.3; }
+  .doc .msg { font-size: 14px; color: var(--muted); background: var(--paper); border-radius: 10px; padding: 8px 10px; }
+  .doc.problem .msg { background: var(--stop-soft); color: #8a2620; }
+  .doc.warn .msg { background: var(--care-soft); color: #6d4708; }
+  .doc .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; }
+  .st { font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--rule-2); color: var(--muted); }
+  .st.received { background: #e7ecf6; color: var(--navy-2); }
+  .st.ok, .st.approved { background: var(--go-soft); color: var(--go); }
+  .st.warn { background: var(--care-soft); color: var(--care); }
+  .st.problem { background: var(--stop-soft); color: var(--stop); }
+  .st.ours { background: var(--gold-soft); color: #6b5212; }
+  .up-btn { border: 1.5px solid var(--navy); background: var(--sheet); color: var(--navy); border-radius: 10px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
+  .up-btn.solid { background: var(--navy); color: #fff; }
+  .up-btn:disabled { opacity: .5; }
+  .doc .spin { width: 18px; height: 18px; border: 2.5px solid var(--rule); border-top-color: var(--navy); border-radius: 50%; animation: spin .8s linear infinite; }
+  .doc.ours { background: transparent; border: 1.5px dashed var(--rule); }
+  .drop-hint { font-size: 12.5px; color: var(--muted); }
+  @media (hover: none) { .drop-hint { display: none; } }
+
+  .locked-state, .empty-state { background: var(--sheet); border-radius: 20px; padding: 40px 28px; text-align: center; }
+  .locked-state svg, .empty-state svg { color: var(--gold); margin-bottom: 8px; }
+  .locked-state p, .empty-state p { color: var(--muted); max-width: 32em; margin: 6px auto 18px; }
+
+  /* ---------- appointment ---------- */
+  .cities { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+  .cities .chip-btn { padding: 10px 18px; font-size: 15.5px; }
+  .slots { display: grid; gap: 10px; margin-top: 12px; }
+  .slot { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; background: var(--paper); border-radius: 14px; padding: 12px 14px; }
+  .cal { width: 52px; text-align: center; background: var(--sheet); border-radius: 10px; overflow: hidden; }
+  .cal small { display: block; background: var(--stop); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 0; }
+  .cal b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; color: var(--navy); padding: 2px 0 4px; }
+  .slot .when { font-weight: 600; }
+  .slot .when small { display: block; font-weight: 400; color: var(--muted); }
+  .booked-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 16px; }
+  .appt-card { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+  .appt-card .cal { width: 76px; } .appt-card .cal b { font-size: 34px; } .appt-card .cal small { font-size: 12px; padding: 4px 0; }
+  .bring { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* ---------- status ---------- */
+  .journey { list-style: none; padding: 0; margin: 6px 0 0; }
+  .journey li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; position: relative; padding-bottom: 22px; }
+  .journey li:last-child { padding-bottom: 0; }
+  .journey li::after { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--rule-2); }
+  .journey li:last-child::after { display: none; }
+  .journey li.done::after { background: var(--gold); }
+  .journey .mk { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--rule); background: var(--sheet); display: grid; place-items: center; z-index: 1; color: var(--muted); font-size: 13px; font-weight: 700; }
+  .journey li.done .mk { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+  .journey li.now .mk { border-color: var(--navy); color: var(--navy); box-shadow: 0 0 0 5px rgba(27,42,74,.1); }
+  .journey b { display: block; margin-top: 5px; }
+  .journey li:not(.done):not(.now) b { color: var(--muted); font-weight: 500; }
+  .journey p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; }
+  .ref { font-family: var(--mono); font-size: 18px; letter-spacing: 1px; background: var(--paper); border-radius: 10px; padding: 8px 12px; display: inline-block; margin-top: 6px; }
+  .history { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 0; font-size: 14.5px; }
+  .history li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule-2); }
+  .history time { color: var(--muted); white-space: nowrap; }
+  .danger-zone { border: 1.5px dashed var(--rule); background: transparent; }
+
+  /* ---------- assistant ---------- */
+  .fab { position: fixed; right: 26px; bottom: 26px; z-index: 30; display: flex; align-items: center; gap: 10px; background: var(--navy); color: #fff; border: 0; border-radius: 999px; padding: 14px 20px 14px 16px; font-weight: 700; box-shadow: 0 12px 30px rgba(19,32,58,.3); }
+  .fab:hover { background: var(--navy-3); }
+  .fab .badge-n { background: var(--gold); color: var(--navy); border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12.5px; padding: 0 6px; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--sheet); z-index: 50; display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(19,32,58,.18); transform: translateX(105%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+  .drawer.open { transform: none; visibility: visible; transition: transform .25s ease; }
+  .drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: var(--navy); color: #fff; }
+  .drawer-head h2 { color: #fff; font-size: 20px; margin: 0; }
+  .drawer-head small { display: block; color: #c9d2e2; font-size: 13px; }
+  .drawer-head .sp { margin-left: auto; display: flex; gap: 8px; }
+  .hd-btn { background: rgba(255,255,255,.1); border: 0; color: #fff; border-radius: 10px; padding: 7px 12px; font-size: 14px; font-weight: 600; }
+  .hd-btn:hover { background: rgba(255,255,255,.18); }
+  .log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); }
+  .bubble { max-width: 88%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; word-wrap: break-word; }
+  .bubble.bot { background: var(--sheet); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .bubble.me { background: var(--navy); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .bubble ul { margin: 4px 0; padding-left: 18px; }
+  .typing { align-self: flex-start; background: var(--sheet); border-radius: 16px; padding: 12px 14px; display: flex; gap: 4px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 0; background: var(--sheet); }
+  .quick:empty { display: none; }
+  .quick button { border: 1.5px solid var(--navy); background: var(--sheet); color: var(--navy); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .compose { display: flex; gap: 8px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--sheet); border-top: 1px solid var(--rule-2); }
+  .compose input { flex: 1; border: 1.5px solid var(--rule); border-radius: 12px; padding: 11px 14px; min-width: 0; }
+  .compose input:focus { outline: none; border-color: var(--navy); }
+  .compose button { border: 0; background: var(--navy); color: #fff; border-radius: 12px; width: 46px; display: grid; place-items: center; }
+  .scrim { position: fixed; inset: 0; background: rgba(13,22,40,.45); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+
+  /* ---------- modal + toasts ---------- */
+  .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(13,22,40,.5); }
+  .modal-box { background: var(--sheet); border-radius: 20px; max-width: 480px; width: 100%; padding: 26px; max-height: 90vh; overflow-y: auto; }
+  .modal-box h2 { font-size: 24px; }
+  .modal-box .body { color: var(--ink); margin: 10px 0 20px; }
+  .modal-box .body ul { padding-left: 20px; display: grid; gap: 6px; }
+  .modal-box .acts { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .toasts { position: fixed; top: 20px; right: 20px; z-index: 80; display: grid; gap: 10px; width: min(380px, calc(100% - 40px)); }
+  .toast { background: var(--navy); color: #fff; border-radius: 14px; padding: 13px 16px; box-shadow: 0 14px 34px rgba(19,32,58,.3); font-size: 14.5px; display: grid; grid-template-columns: 1fr auto; gap: 10px; animation: drop .3s ease both; border-left: 4px solid var(--gold); }
+  .toast button { background: none; border: 0; color: #c9d2e2; font-size: 18px; line-height: 1; align-self: start; }
+  @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 900px) {
+    .wiz { grid-template-columns: minmax(0, 1fr); }
+    .summary { position: static; order: -1; }
+    .summary p { display: none; }
+    .ticket dl { display: none; }
+  }
+  @media (max-width: 860px) {
+    .side { display: none; }
+    .top { display: flex; position: sticky; top: 0; z-index: 25; background: var(--navy); color: #fff; height: 58px; align-items: center; padding: 0 16px; gap: 10px; }
+    .top .logo { padding: 0; font-size: 18px; }
+    .top .hd-btn { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+    main { margin-left: 0; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
+    .fab { display: none; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--sheet); border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .bar .tab { flex-direction: column; gap: 3px; color: var(--muted); font-size: 12px; padding: 6px 2px; align-items: center; text-align: center; border-radius: 10px; }
+    .bar .tab[aria-current="page"] { background: none; color: var(--navy); font-weight: 700; }
+    .bar .tab[aria-current="page"]::before { left: 30%; right: 30%; top: -6px; bottom: auto; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
+    .bar .tab .dot { position: absolute; top: 4px; right: calc(50% - 18px); margin: 0; }
+    .wiz-body { padding: 18px 18px 6px; min-height: 0; }
+    .wiz-foot { padding: 14px 18px 18px; }
+    .wiz-progress { padding: 16px 18px 0; }
+    .dates { grid-template-columns: 1fr; }
+    .options.two { grid-template-columns: 1fr 1fr; }
+    .options { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .opt { min-height: 0; padding: 14px; }
+    .opt small { display: none; }
+    .stop-row { grid-template-columns: 1fr auto auto; }
+    .stop-row .n { display: none; }
+    .held-row { grid-template-columns: 1fr 1fr auto; }
+    .toasts { top: 68px; right: 12px; width: calc(100% - 24px); }
+    .drawer { width: 100%; }
+  }
+  @media (min-width: 861px) { .bar { display: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-trip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19h19M3.6 13.7l3 2.3c.6.4 1.4.5 2.1.2l12-5.3c.9-.4 1.2-1.4.6-2.2-.5-.6-1.4-.8-2.2-.5L14.6 10 8 6.5l-2 .9 4.3 3.9-3.6 1.6-2.2-1.3-1.5.7z"/></symbol>
+  <symbol id="i-docs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-status" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l.9-4.1A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5M12 3.5C9.4 5.9 8.1 8.7 8.1 12s1.3 6.1 3.9 8.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v2M3 13h18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 16V8h3l5-4v16l-5-4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<aside class="side" aria-label="Your visa file">
+  <a class="logo" href="/"><span class="emblem"><svg width="16" height="16" style="color:var(--gold)"><use href="#i-globe"/></svg></span>Visa Agent</a>
+  <nav class="tabs" id="sideTabs" aria-label="Sections"></nav>
+  <div class="side-pass" id="sidePass"></div>
+  <div class="side-links"><button type="button" data-open-chat>Ask the assistant</button></div>
+</aside>
+
+<header class="top">
+  <a class="logo" href="/"><span class="emblem"><svg width="15" height="15" style="color:var(--gold)"><use href="#i-globe"/></svg></span>Visa Agent</a>
+  <button class="hd-btn" type="button" data-open-chat><svg width="17" height="17"><use href="#i-chat"/></svg>Ask<span class="badge-n" id="topBadge" hidden></span></button>
+</header>
+
+<main id="main"><div class="view" id="view" aria-live="polite"></div></main>
+
+<nav class="bar" id="barTabs" aria-label="Sections"></nav>
+
+<button class="fab" type="button" data-open-chat><svg width="20" height="20"><use href="#i-chat"/></svg>Ask the assistant<span class="badge-n" id="fabBadge" hidden></span></button>
+
+<div class="scrim" id="scrim"></div>
+<section class="drawer" id="drawer" aria-label="Assistant" aria-hidden="true">
+  <div class="drawer-head">
+    <span class="emblem"><svg width="16" height="16" style="color:var(--gold)"><use href="#i-chat"/></svg></span>
+    <div><h2>Assistant</h2><small>Questions, Hindi, or anything the screens don't cover</small></div>
+    <div class="sp"><button class="hd-btn" type="button" id="langBtn">हिंदी</button><button class="hd-btn" type="button" id="closeChat" aria-label="Close assistant">✕</button></div>
+  </div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form class="compose" id="compose"><input id="say" autocomplete="off" placeholder="Type a message" aria-label="Message"><button type="submit" aria-label="Send"><svg width="20" height="20"><use href="#i-send"/></svg></button></form>
+</section>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="fileInput" accept="image/*,application/pdf" hidden>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ico = (name, size = 20) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const fmt = (iso, opts = {day: "numeric", month: "short", year: "numeric"}) => iso ? new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", opts) : "";
+  const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const longDate = (iso) => fmt(iso, {day: "numeric", month: "short", year: "numeric"});
+  const days = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
+
+  const NAMES = {SCHENGEN: "Schengen area"};
+  const STAMP = {
+    go: ["Ready to apply", "You can make this trip on time.", "Good news. Your plan works."],
+    at_risk: ["Apply with care", "It can work, but timing or your file needs attention. Read the notes below.", "Your plan can work"],
+    no_go: ["Plan won't work", "As planned, this trip won't work. The notes say what to change.", "Let's change the plan"],
+    needs_expert: ["Expert review", "This trip needs a visa expert. They will message you here.", "A visa expert will take it from here"],
+  };
+  const KIND = {e_visa: "e-Visa", visa_on_arrival: "On arrival", embassy_visa: "Visa centre", visa_free: "No visa"};
+  const PURPOSES = [["1", "tourism", "Tourism", "Holiday, sightseeing, honeymoon", "sun"], ["2", "business", "Business", "Meetings, site visits, trade fairs", "brief"],
+                    ["3", "family_visit", "Family or friends", "Staying with or visiting someone", "home"], ["4", "conference", "Conference", "Talks, summits, events", "mic"]];
+  const JOBS = [["1", "salaried", "Salaried job", "Paid by an employer"], ["2", "self_employed", "Self-employed", "Doctor, CA, freelancer, consultant"],
+                ["3", "business_owner", "Business owner", "Your own company or shop"], ["4", "student", "Student", "School or college"],
+                ["5", "retired", "Retired", "Pension or savings"], ["6", "homemaker", "Homemaker", "Managing the home"], ["7", "unemployed", "Not working now", "Between jobs or on a break"]];
+  const HELD_OPTS = [["US", "USA"], ["GB", "UK"], ["SCHENGEN", "Schengen"], ["CA", "Canada"], ["AU", "Australia"], ["JP", "Japan"], ["SG", "Singapore"], ["KR", "Korea"], ["NZ", "New Zealand"]];
+  const POPULAR = ["FR", "AE", "GB", "CH", "JP", "VN", "US", "TH"];
+  const CITY_LIST = ["Delhi", "Mumbai", "Bengaluru", "Chennai", "Kolkata", "Hyderabad", "Pune", "Ahmedabad", "Chandigarh", "Jaipur", "Kochi", "Goa"];
+  const PRE = ["collecting", "docs_complete", "in_review"];
+
+  const USER = (() => {
+    let id = null;
+    try { id = localStorage.getItem("va_user"); } catch (e) {}
+    if (!id) { id = "web-" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem("va_user", id); } catch (e) {} }
+    return id;
+  })();
+
+  // ---------------- state ----------------
+  let S = null;                 // last server state
+  let countries = [];           // from /countries
+  let view = "trip";
+  let running = false;          // the wizard is sending answers
+  let unread = 0;
+  let uploading = {};           // doc id -> true
+  let docNote = {};             // doc id -> last reply about it
+  let lastResultKey = null;
+  let modalOpen = false;
+
+  const W = {                   // wizard answers, kept on the device until "Check my visa"
+    screen: 0, stops: [], depart: "", ret: "", purpose: "", job: "", age: 30, issued: "", expires: "",
+    heldNone: null, held: [], schengen: null, refusal: null, error: null, errorKey: null,
+  };
+  let accepted = {};            // step key -> text the server accepted
+
+  // ---------------- network ----------------
+  let queue = Promise.resolve();
+  const enqueue = (fn) => (queue = queue.then(fn, fn));
+
+  async function post(text) {
+    const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user_id: USER, text})});
+    if (r.status === 429) throw new Error("slow");
+    if (!r.ok) throw new Error("server");
+    return r.json();
+  }
+
+  // Send one message from the assistant, the buttons or the forms. Replies go to the assistant log.
+  function say(text, shown, {toast = false, silent = false} = {}) {
+    return enqueue(async () => {
+      if (shown !== null) logMsg(shown || text, "me");
+      const typing = showTyping();
+      try {
+        const data = await post(text);
+        typing.remove();
+        apply(data, {toast, silent});
+        return data;
+      } catch (e) {
+        typing.remove();
+        const m = e.message === "slow" ? "Too many messages at once. Wait a minute and try again." : "We can't reach the server right now. Check your connection and try again.";
+        logMsg(m, "bot"); toastMsg(m);
+      }
+    });
+  }
+
+  function apply(data, {toast = false, silent = false, fromPoll = false} = {}) {
+    const prev = S;
+    S = data;
+    for (const r of data.replies || []) { if (!silent) logMsg(r, "bot"); if (fromPoll) toastMsg(r); }
+    if (toast && !fromPoll && (data.replies || []).length) toastMsg(data.replies[data.replies.length - 1]);
+    if (data.replies && data.replies.length && !silent) quickReplies(data.replies[data.replies.length - 1]);
+    $("langBtn").textContent = data.lang === "hi" ? "English" : "हिंदी";
+    // the server asks for consent: show it as a modal, not just a chat line
+    if (data.step === "consent" && !(prev && prev.step === "consent")) {
+      const txt = (data.replies || []).find((r) => /AGREE/.test(r)) || "";
+      consentModal(txt);
+    }
+    if (data.step === "new" && prev && prev.step !== "new") { resetWizard(); view = "trip"; }
+    render();
+  }
+
+  async function refresh() {
+    try { apply(await (await fetch("/updates?user_id=" + encodeURIComponent(USER))).json(), {silent: true}); } catch (e) {}
+  }
+
+  // While the expert works on the file, check for news.
+  setInterval(async () => {
+    if (running || !S || !S.collection || ["delivered", "closed"].includes(S.collection.case_state)) return;
+    try {
+      const data = await (await fetch("/updates?user_id=" + encodeURIComponent(USER))).json();
+      const changed = data.replies.length || JSON.stringify(data.collection) !== JSON.stringify(S.collection);
+      if (changed) apply(data, {fromPoll: true});
+    } catch (e) {}
+  }, 8000);
+
+  // ---------------- wizard ----------------
+  const isSchengen = (code) => (countries.find((c) => c.code === code) || {}).schengen;
+  const hasUAE = () => W.stops.some((s) => s.code === "AE");
+  const hasSch = () => W.stops.some((s) => isSchengen(s.code));
+  function screens() {
+    return ["where", "when", "why", "work", "age", "passport"].concat(hasUAE() ? ["held"] : [], hasSch() ? ["schengen"] : [], ["refusal"]);
+  }
+  const SCREEN_OF = {stops: "where", dates: "when", purpose: "why", employment: "work", age: "age", passport: "passport", held: "held", schengen_count: "schengen", refusal: "refusal"};
+
+  function resetWizard() {
+    Object.assign(W, {screen: 0, stops: [], depart: "", ret: "", purpose: "", job: "", age: 30, issued: "", expires: "",
+                      heldNone: null, held: [], schengen: null, refusal: null, error: null, errorKey: null});
+    accepted = {};
+    const t = new Date(); const a = new Date(t); a.setDate(t.getDate() + 60); const b = new Date(a); b.setDate(a.getDate() + 7);
+    W.depart = isoOf(a); W.ret = isoOf(b);
+  }
+
+  function screenValid(name) {
+    switch (name) {
+      case "where": return W.stops.length > 0;
+      case "when": return W.depart && W.ret && W.ret >= W.depart && W.depart >= isoOf(new Date());
+      case "why": return !!W.purpose;
+      case "work": return !!W.job;
+      case "age": return W.age !== "" && W.age >= 0 && W.age <= 110;
+      case "passport": return !!W.expires && (!W.issued || W.issued < W.expires);
+      case "held": return W.heldNone === true || (W.held.length > 0 && W.held.every((h) => h.code && h.year));
+      case "schengen": return W.schengen !== null;
+      case "refusal": return W.refusal !== null;
+    }
+    return true;
+  }
+
+  function answers() {
+    const out = [
+      ["stops", W.stops.map((s) => `${s.name} ${s.nights}`).join(", ")],
+      ["dates", `${longDate(W.depart)} to ${longDate(W.ret)}`],
+      ["purpose", W.purpose],
+      ["employment", W.job],
+      ["age", String(W.age)],
+      ["passport", W.issued ? `${longDate(W.issued)} and ${longDate(W.expires)}` : longDate(W.expires)],
+    ];
+    if (hasUAE()) out.push(["held", W.heldNone ? "no" : W.held.map((h) => `${h.code === "SCHENGEN" ? "Schengen" : h.code} till ${h.year}`).join(", ")]);
+    if (hasSch()) out.push(["schengen_count", String(W.schengen)]);
+    out.push(["refusal", W.refusal ? "yes" : "no"]);
+    return out;
+  }
+
+  const firstPara = (t) => String(t || "").split("\n\n")[0].replace(/\*/g, "");
+
+  async function runWizard() {
+    if (running) return;
+    running = true; W.error = null; render();
+    const list = answers();
+    let progress = 0;
+    const tick = () => { progress++; const el = document.querySelectorAll(".checking li"); el.forEach((li, i) => li.className = i < progress ? "done" : i === progress ? "now" : ""); };
+    try {
+      await enqueue(async () => {
+        let data = S;
+        // Keep going from where the server is, if everything it already accepted still matches.
+        let start = list.findIndex(([k]) => k === (data && data.step));
+        const same = start > 0 && list.slice(0, start).every(([k, v]) => accepted[k] === v);
+        if (!(start === 0 || same)) {
+          if (data && data.collection) { /* user confirmed in the modal */ }
+          data = await post("NEW"); accepted = {}; start = 0;
+        }
+        for (let i = 0; i < start; i++) tick();
+        for (let i = start; i < list.length; i++) {
+          const [key, text] = list[i];
+          if (data.step !== key) {
+            // The server skipped or asked something we did not expect: let the assistant take over.
+            if (STEP_ORDER.indexOf(data.step) > STEP_ORDER.indexOf(key)) { tick(); continue; }
+            break;
+          }
+          data = await post(text);
+          if (data.step === key) {
+            W.error = firstPara(data.replies[data.replies.length - 1]);
+            W.errorKey = key;
+            W.screen = Math.max(0, screens().indexOf(SCREEN_OF[key]));
+            S = data;
+            return;
+          }
+          accepted[key] = text;
+          tick();
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        S = data;
+        editing = false;
+        if (data.step !== "done" && data.step !== "consent") {
+          W.error = "We need one more detail. Open the assistant to answer it.";
+          for (const r of data.replies || []) logMsg(r, "bot");
+          quickReplies((data.replies || []).slice(-1)[0] || "");
+          openChat();
+        } else {
+          logMsg("Your visa plan is ready. Ask me anything about it.", "bot");
+        }
+      });
+    } catch (e) {
+      W.error = "We can't reach the server right now. Check your connection and try again.";
+    } finally {
+      running = false;
+      render();
+      window.scrollTo({top: 0, behavior: "smooth"});
+    }
+  }
+  const STEP_ORDER = ["new", "stops", "dates", "purpose", "employment", "age", "passport", "held", "schengen_count", "refusal", "done"];
+
+  function addStop(code) {
+    const c = countries.find((x) => x.code === code);
+    if (!c || W.stops.some((s) => s.code === code)) return;
+    const total = W.depart && W.ret ? Math.max(1, days(W.depart, W.ret)) : 7;
+    const used = W.stops.reduce((a, s) => a + s.nights, 0);
+    W.stops.push({code, name: c.name, nights: Math.max(1, Math.min(total - used, total) || 3)});
+  }
+
+  function wizardHTML() {
+    const list = screens();
+    W.screen = Math.min(W.screen, list.length - 1);
+    const name = list[W.screen];
+    if (running) {
+      const labels = ["Your route", "Your dates", "Purpose", "Your work", "Age", "Passport"].concat(hasUAE() ? ["Visas you hold"] : [], hasSch() ? ["Past Schengen visas"] : [], ["Past refusals"]);
+      return `<div class="wiz"><div class="wiz-main"><div class="checking"><div>
+        <svg class="globe" width="54" height="54"><use href="#i-globe"/></svg>
+        <h2 style="margin-top:12px">Checking the rules for your trip</h2>
+        <p class="hint" style="color:var(--muted);margin:0">Fees, dates, and what each country asks of Indian passports.</p>
+        <ol>${labels.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></div></div></div>${ticketHTML()}</div>`;
+    }
+    const err = W.error && SCREEN_OF[W.errorKey] === name
+      ? `<div class="err" role="alert">${esc(W.error)}${W.errorKey === "age" ? `<br><button class="btn quiet" type="button" id="ageSure">Yes, the age is right</button>` : ""}</div>`
+      : W.error && !W.errorKey ? `<div class="err" role="alert">${esc(W.error)}</div>` : "";
+    let body = "";
+    const head = (title, hint) => `<p class="wiz-count">Question ${W.screen + 1} of ${list.length}</p><h2>${title}</h2><p class="hint">${hint}</p>${err}`;
+    if (name === "where") {
+      body = head("Where are you going?", "Add every country you'll stay in, in order. Then set the nights in each.") +
+        `<div class="search">${ico("globe", 20)}<input id="cq" placeholder="Search a country" aria-label="Search a country" role="combobox" aria-expanded="false" aria-controls="sug" autocomplete="off"><div class="suggest" id="sug" hidden role="listbox"></div></div>` +
+        (W.stops.length ? "" : `<div class="popular"><span>Popular:</span>${POPULAR.map((c) => { const x = countries.find((k) => k.code === c); return x ? `<button class="chip-btn" type="button" data-add="${c}">${esc(x.name)}</button>` : ""; }).join("")}</div>`) +
+        (W.stops.length ? `<div class="stops">${W.stops.map((s, i) => `<div class="stop-row"><span class="n">${i + 1}</span><span class="nm">${esc(s.name)}<small>${isSchengen(s.code) ? "Schengen" : (countries.find((c) => c.code === s.code) || {}).covered ? "&nbsp;" : "A visa expert will check this one"}</small></span>
+          <span class="stepper"><button type="button" data-n="${i}" data-d="-1" aria-label="Fewer nights in ${esc(s.name)}">−</button><output>${s.nights} night${s.nights === 1 ? "" : "s"}</output><button type="button" data-n="${i}" data-d="1" aria-label="More nights in ${esc(s.name)}">+</button></span>
+          <button class="x" type="button" data-rm="${i}" aria-label="Remove ${esc(s.name)}">✕</button></div>`).join("")}</div>`
+          : `<div class="empty-stops">Your stops show here.</div>`);
+    } else if (name === "when") {
+      const n = W.depart && W.ret ? days(W.depart, W.ret) : 0;
+      const sum = W.stops.reduce((a, s) => a + s.nights, 0);
+      const off = n > 0 && Math.abs(n - sum) > 1;
+      body = head("When do you travel?", "The day you leave India and the day you come back.") +
+        `<div class="dates"><label class="field">Leaving India<input type="date" id="dDep" value="${esc(W.depart)}" min="${isoOf(new Date())}"></label>
+         <label class="field">Back in India<input type="date" id="dRet" value="${esc(W.ret)}" min="${esc(W.depart || isoOf(new Date()))}"></label></div>` +
+        (n > 0 ? `<div class="trip-len${off ? " warn" : ""}"><b>${n} night${n === 1 ? "" : "s"} away.</b> ${off ? `Your stops add up to ${sum}. Go back and change the nights if that's wrong.` : "Matches your stops."}</div>` : "");
+    } else if (name === "why") {
+      body = head("What's the main reason for the trip?", "Pick the one that best fits. It decides the visa type.") +
+        `<div class="options">${PURPOSES.map(([v, , l, d, ic]) => `<button class="opt" type="button" data-pick="purpose" data-v="${v}" aria-pressed="${W.purpose === v}">${ico(ic, 24)}<b>${l}</b><small>${d}</small></button>`).join("")}</div>
+         <p class="fine" style="margin-top:14px">Going for a job abroad? We don't handle work visas.</p>`;
+    } else if (name === "work") {
+      body = head("What do you do?", "The documents you need depend on this.") +
+        `<div class="options">${JOBS.map(([v, , l, d]) => `<button class="opt" type="button" data-pick="job" data-v="${v}" aria-pressed="${W.job === v}"><b>${l}</b><small>${d}</small></button>`).join("")}</div>`;
+    } else if (name === "age") {
+      body = head("How old is the traveller?", "Children's visas have different fees and documents.") +
+        `<div class="big-num"><span class="stepper"><button type="button" id="ageDn" aria-label="Younger">−</button><input id="ageIn" type="number" min="0" max="110" inputmode="numeric" value="${esc(W.age)}" aria-label="Age in years"><button type="button" id="ageUp" aria-label="Older">+</button></span><span style="color:var(--muted)">years</span></div>`;
+    } else if (name === "passport") {
+      body = head("Your passport dates", "Both are on the photo page. Most countries need 6 months left after you return.") +
+        `<div class="dates"><label class="field">Date of issue<input type="date" id="pIss" value="${esc(W.issued)}" max="${isoOf(new Date())}"><small>Optional</small></label>
+         <label class="field">Date of expiry<input type="date" id="pExp" value="${esc(W.expires)}"></label></div>` +
+        (W.expires && W.ret && days(W.ret, W.expires) < 183 ? `<div class="trip-len warn"><b>Your passport ends less than 6 months after you return.</b> Many countries refuse this. Renew it first if you can.</div>` : "");
+    } else if (name === "held") {
+      body = head("Do you hold any of these visas?", "A valid US, UK or Schengen visa (and a few others) can get you a UAE visa on arrival.") +
+        `<div class="options two"><button class="opt" type="button" id="heldNo" aria-pressed="${W.heldNone === true}"><b>None of these</b></button>
+         <button class="opt" type="button" id="heldYes" aria-pressed="${W.heldNone === false}"><b>Yes, I have one</b></button></div>` +
+        (W.heldNone === false ? `<div class="held-list">${W.held.map((h, i) => `<div class="held-row"><select data-hc="${i}" aria-label="Which visa">${HELD_OPTS.map(([c, l]) => `<option value="${c}"${h.code === c ? " selected" : ""}>${l}</option>`).join("")}</select>
+            <select data-hy="${i}" aria-label="Valid until year">${Array.from({length: 11}, (_, k) => new Date().getFullYear() + k).map((y) => `<option${h.year == y ? " selected" : ""}>${y}</option>`).join("")}</select>
+            <button class="x" type="button" data-hrm="${i}" aria-label="Remove">✕</button></div>`).join("")}</div>
+          <button class="linkish" type="button" id="heldAdd" style="margin-top:12px">Add another visa</button>` : "");
+    } else if (name === "schengen") {
+      body = head("Schengen visas used in the last 3 years", "Used means you travelled on it. Two or more can get you a longer, multi-entry visa.") +
+        `<div class="options">${[["0", "None"], ["1", "One"], ["2", "Two"], ["3", "Three or more"]].map(([v, l]) => `<button class="opt" type="button" data-pick="schengen" data-v="${v}" aria-pressed="${String(W.schengen) === v}"><b>${l}</b></button>`).join("")}</div>`;
+    } else if (name === "refusal") {
+      body = head("Has any country ever refused you a visa?", "Be honest. Hiding a refusal is a common reason for a new refusal.") +
+        `<div class="options two"><button class="opt" type="button" data-pick="refusal" data-v="no" aria-pressed="${W.refusal === false}"><b>No, never</b></button>
+         <button class="opt" type="button" data-pick="refusal" data-v="yes" aria-pressed="${W.refusal === true}"><b>Yes</b><small>Our expert will look at it with you</small></button></div>`;
+    }
+    const last = W.screen === list.length - 1;
+    const ok = screenValid(name);
+    return `<div class="wiz"><div class="wiz-main">
+      <div class="wiz-progress" aria-hidden="true">${list.map((_, i) => `<i class="${i <= W.screen ? "on" : ""}"></i>`).join("")}</div>
+      <div class="wiz-body">${body}</div>
+      <div class="wiz-foot">${W.screen ? `<button class="btn quiet" type="button" id="back">Back</button>` : `<span></span>`}
+        <button class="btn ${last ? "gold" : "primary"}" type="button" id="next" ${ok ? "" : "disabled"}>${last ? "Check my visa" : "Continue"}</button></div>
+    </div>${ticketHTML()}</div>`;
+  }
+
+  function ticketHTML() {
+    const route = W.stops.length ? "IN → " + W.stops.map((s) => s.code === "SCHENGEN" ? "EU" : s.code).join(" → ") : "IN → ?";
+    const rows = [];
+    if (W.stops.length) rows.push(["Stops", W.stops.map((s) => `${s.name} ${s.nights}n`).join(", ")]);
+    if (W.depart && W.ret) rows.push(["Dates", `${fmt(W.depart, {day: "numeric", month: "short"})} to ${fmt(W.ret, {day: "numeric", month: "short"})}`]);
+    if (W.purpose) rows.push(["Purpose", PURPOSES.find((p) => p[0] === W.purpose)[2]]);
+    if (W.job) rows.push(["Work", JOBS.find((p) => p[0] === W.job)[2]]);
+    if (W.screen > 4) rows.push(["Age", W.age]);
+    if (W.expires) rows.push(["Passport to", fmt(W.expires)]);
+    return `<aside class="summary"><div class="ticket"><div class="ticket-head"><small>YOUR TRIP</small><div class="route">${esc(route)}</div></div>
+      <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") || `<dt>Nothing yet</dt><dd></dd>`}</dl>
+      <div class="mrz">${esc(mrzLine())}</div></div>
+      <p>Your answers stay on this device until you press Check my visa.</p></aside>`;
+  }
+  const mrzLine = () => ("P<INDVISA<" + (W.stops.map((s) => s.code).join("<") || "PLANNING") + "<<" + (W.depart || "").replaceAll("-", "").slice(2)).padEnd(60, "<").slice(0, 60);
+
+  function bindWizard() {
+    if (running) return;
+    const list = screens(), name = list[W.screen];
+    const nx = $("next"), bk = $("back");
+    const recheck = () => { if (nx) nx.disabled = !screenValid(name); };
+    if (bk) bk.onclick = () => { W.screen--; W.error = null; render(); };
+    if (nx) nx.onclick = () => {
+      if (!screenValid(name)) return;
+      if (W.screen === list.length - 1) {
+        if (S && S.collection) return confirmModal("Plan a new trip?", "Checking a new trip starts a new visa file. The documents you sent for your current trip will be deleted.", "Start new trip", runWizard);
+        return runWizard();
+      }
+      W.screen++; render();
+      const h = document.querySelector(".wiz-body h2"); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+    };
+    const sure = $("ageSure");
+    if (sure) sure.onclick = () => { W.error = null; runWizard(); };
+
+    if (name === "where") {
+      const q = $("cq"), box = $("sug");
+      let act = 0;
+      const show = () => {
+        const v = q.value.trim().toLowerCase();
+        if (!v) { box.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+        const hits = countries.filter((c) => c.name.toLowerCase().includes(v) && !W.stops.some((s) => s.code === c.code))
+          .sort((a, b) => a.name.toLowerCase().indexOf(v) - b.name.toLowerCase().indexOf(v)).slice(0, 7);
+        act = 0;
+        box.innerHTML = hits.map((c, i) => `<button type="button" role="option" data-code="${c.code}" class="${i ? "" : "on"}">${esc(c.name)}<small>${c.schengen ? "Schengen" : c.covered ? "" : "Expert help"}</small></button>`).join("")
+          || `<button type="button" disabled>No country by that name</button>`;
+        box.hidden = false; q.setAttribute("aria-expanded", "true");
+        box.querySelectorAll("[data-code]").forEach((b) => b.onclick = () => { addStop(b.dataset.code); render(); $("cq") && $("cq").focus(); });
+      };
+      q.oninput = show;
+      q.onkeydown = (e) => {
+        const o = [...box.querySelectorAll("[data-code]")];
+        if (e.key === "ArrowDown" && o.length) { e.preventDefault(); act = (act + 1) % o.length; }
+        else if (e.key === "ArrowUp" && o.length) { e.preventDefault(); act = (act - 1 + o.length) % o.length; }
+        else if (e.key === "Enter") { e.preventDefault(); if (o.length && q.value.trim()) { addStop(o[act].dataset.code); render(); $("cq").focus(); } else if (screenValid(name)) nx.click(); return; }
+        else if (e.key === "Escape") { box.hidden = true; return; }
+        else return;
+        o.forEach((b, i) => b.classList.toggle("on", i === act));
+      };
+      document.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { addStop(b.dataset.add); render(); });
+      document.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { const s = W.stops[+b.dataset.n]; s.nights = Math.max(1, Math.min(90, s.nights + +b.dataset.d)); render(); });
+      document.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { W.stops.splice(+b.dataset.rm, 1); render(); });
+      if (!W.stops.length) q.focus();
+    }
+    if (name === "when") {
+      $("dDep").onchange = (e) => { W.depart = e.target.value; if (W.ret && W.ret < W.depart) W.ret = W.depart; render(); };
+      $("dRet").onchange = (e) => { W.ret = e.target.value; render(); };
+    }
+    document.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.pick, v = b.dataset.v;
+      if (k === "refusal") W.refusal = v === "yes"; else if (k === "schengen") W.schengen = +v; else W[k] = v;
+      render();
+      // single-tap choices move on by themselves
+      setTimeout(() => { if (!running && screens()[W.screen] === name && W.screen < screens().length - 1) { W.screen++; render(); } }, 220);
+    });
+    if (name === "age") {
+      const inp = $("ageIn");
+      const set = (v) => { W.age = v === "" ? "" : Math.max(0, Math.min(110, +v)); inp.value = W.age; recheck(); };
+      $("ageDn").onclick = () => set((+W.age || 0) - 1);
+      $("ageUp").onclick = () => set((+W.age || 0) + 1);
+      inp.oninput = () => { W.age = inp.value === "" ? "" : +inp.value; recheck(); };
+      inp.onkeydown = (e) => { if (e.key === "Enter" && screenValid(name)) nx.click(); };
+    }
+    if (name === "passport") {
+      $("pIss").onchange = (e) => { W.issued = e.target.value; render(); };
+      $("pExp").onchange = (e) => { W.expires = e.target.value; render(); };
+    }
+    if (name === "held") {
+      $("heldNo").onclick = () => { W.heldNone = true; W.held = []; render(); };
+      $("heldYes").onclick = () => { W.heldNone = false; if (!W.held.length) W.held.push({code: "US", year: new Date().getFullYear() + 2}); render(); };
+      const add = $("heldAdd"); if (add) add.onclick = () => { W.held.push({code: "GB", year: new Date().getFullYear() + 1}); render(); };
+      document.querySelectorAll("[data-hc]").forEach((s) => s.onchange = () => { W.held[+s.dataset.hc].code = s.value; });
+      document.querySelectorAll("[data-hy]").forEach((s) => s.onchange = () => { W.held[+s.dataset.hy].year = +s.value; });
+      document.querySelectorAll("[data-hrm]").forEach((b) => b.onclick = () => { W.held.splice(+b.dataset.hrm, 1); if (!W.held.length) W.heldNone = null; render(); });
+    }
+  }
+
+  // Fill the wizard from the server's saved trip (returning customer) or from the landing page link.
+  function seedFromTrip(trip) {
+    if (!trip || !trip.stops) return;
+    W.stops = trip.stops.map(([c, n]) => ({code: c, name: (countries.find((k) => k.code === c) || {}).name || NAMES[c] || c, nights: n}));
+    if (trip.depart) { W.depart = trip.depart; W.ret = trip.return; }
+    const p = PURPOSES.find((x) => x[1] === trip.purpose); if (p) W.purpose = p[0];
+    const j = JOBS.find((x) => x[1] === trip.employment); if (j) W.job = j[0];
+    if (trip.age !== undefined) W.age = trip.age;
+    if (trip.passport_expires) { W.expires = trip.passport_expires; W.issued = trip.passport_issued || ""; }
+    if (trip.held) { W.heldNone = !trip.held.length; W.held = trip.held.map(([c, d]) => ({code: c, year: +d.slice(0, 4)})); }
+    if (trip.schengen_used !== undefined) W.schengen = Math.min(3, trip.schengen_used);
+    if (trip.past_refusal !== undefined) W.refusal = trip.past_refusal;
+  }
+
+  // ---------------- plan ----------------
+  function planHTML() {
+    const res = S.result;
+    const [big, line, title] = STAMP[res.verdict] || [res.verdict, "", ""];
+    const key = JSON.stringify(res);
+    const land = key !== lastResultKey; lastResultKey = key;
+    const today = new Date().toLocaleDateString("en-GB", {day: "2-digit", month: "short", year: "numeric"}).toUpperCase();
+    const col = S.collection;
+    const needsDocs = res.authorisations.some((a) => a.kind !== "visa_free");
+    let act = "";
+    if (!col && needsDocs && res.verdict !== "no_go") act = `<button class="btn gold" type="button" id="startDocs">Start my documents</button>`;
+    else if (col) act = `<button class="btn primary" type="button" data-go="${PRE.includes(col.case_state) ? "docs" : "status"}">${PRE.includes(col.case_state) ? "Go to my documents" : "See my status"}</button>`;
+    act += `<button class="btn quiet" type="button" id="editTrip">${res.verdict === "no_go" ? "Change my trip" : "Edit trip"}</button>`;
+    let h = `<div class="view-head"><div><h1>Your visa plan</h1><p>${esc(routeText())}</p></div></div>
+      <div class="verdict"><div class="stamp ${esc(res.verdict)}${land ? " land" : ""}" role="img" aria-label="${esc(big)}"><div><div class="big">${esc(big)}</div><div class="small">CHECKED ${esc(today)}</div></div></div>
+      <div><h2>${esc(title)}</h2><p>${esc(line)}</p><div class="acts">${act}</div></div></div>`;
+    const main = res.authorisations.find((a) => a.kind !== "visa_free" && a.timeline && a.timeline.latest_submit) || res.authorisations.find((a) => a.timeline && a.timeline.est_decision_by);
+    if (main && S.trip.depart) h += timelineHTML(main);
+    const notes = res.flags.filter((f) => f.severity !== "info" || ["cascade_eligible", "too_early", "first_schengen"].includes(f.code));
+    if (notes.length) h += `<div class="notes">${notes.map((f) => `<div class="note ${f.severity === "block" ? "block" : f.severity === "warn" ? "warn" : "info"}">${esc(f.message)}</div>`).join("")}</div>`;
+    h += `<div class="visas">${res.authorisations.map(visaCard).join("")}</div>`;
+    if (res.unreviewed_rules) h += `<p class="fine">Our visa expert is still confirming these rules. Fees and dates are confirmed with you before you apply. Government fees are paid to the government or visa centre.</p>`;
+    return h;
+  }
+
+  function routeText() {
+    const st = (S.trip && S.trip.stops) || [];
+    const names = st.map(([c, n]) => `${(countries.find((k) => k.code === c) || {}).name || c} (${n})`).join(", ");
+    return names + (S.trip.depart ? `, ${fmt(S.trip.depart, {day: "numeric", month: "short"})} to ${fmt(S.trip.return)}` : "");
+  }
+
+  function timelineHTML(a) {
+    const t = a.timeline, today = isoOf(new Date()), dep = S.trip.depart;
+    const pts = [["Today", today, "today"]];
+    if (t.planned_submit && t.planned_submit > today) pts.push(["Submit around", t.planned_submit, ""]);
+    if (t.latest_submit && t.latest_submit >= today) pts.push(["Last day to submit", t.latest_submit, "deadline"]);
+    if (t.est_decision_by) pts.push(["Decision by", t.est_decision_by, ""]);
+    pts.push(["You fly", dep, "travel"]);
+    const lo = today, hi = [dep, t.est_decision_by || dep].sort().pop();
+    const span = Math.max(1, days(lo, hi));
+    const pos = (d) => Math.max(0, Math.min(100, days(lo, d) / span * 100));
+    const sorted = pts.slice().sort((x, y) => x[1].localeCompare(y[1]));
+    let flip = false;
+    const dots = sorted.map(([l, d, cls], i) => {
+      const p = pos(d); flip = !flip;
+      const edge = p < 12 ? " edge-l" : p > 88 ? " edge-r" : "";
+      return `<div class="tl-pt ${cls} ${flip ? "up" : "down"}${edge}" style="left:${p}%"><i></i><span><b>${esc(l)}</b>${esc(fmt(d, {day: "numeric", month: "short"}))}</span></div>`;
+    }).join("");
+    const left = days(today, dep);
+    return `<div class="tl"><h2>${left > 0 ? `${left} days until you fly` : "Your timeline"}</h2>
+      <p class="fine" style="margin:0">${a.destination === "SCHENGEN" ? "For your Schengen visa. " : ""}${t.assumed_slot_wait_days ? `Includes about ${t.assumed_slot_wait_days} days to get an appointment.` : ""}</p>
+      <div class="tl-track"><div class="tl-fill" style="width:${pos(today)}%"></div>${dots}</div>
+      <ol class="tl-list">${sorted.map(([l, d, cls]) => `<li class="${cls}"><span>${esc(l)}</span><time>${esc(fmt(d))}</time></li>`).join("")}</ol></div>`;
+  }
+
+  function visaCard(a) {
+    const name = a.destination === "SCHENGEN" ? "Schengen" : (countries.find((k) => k.code === a.destination) || {}).name || a.destination;
+    const cc = a.destination === "SCHENGEN" ? "EU" : a.destination;
+    if (a.kind === "visa_free") {
+      return `<div class="visa"><div class="top"><span class="cc">${esc(cc)}</span><span class="badge visa_free">No visa</span></div><h3>${esc(name)}</h3><div class="type">No visa needed for Indian passports.</div>
+        ${a.checklist.length ? `<ul>${a.checklist.map((d) => `<li>Carry: ${esc(d.label)}</li>`).join("")}</ul>` : ""}</div>`;
+    }
+    const t = a.timeline || {};
+    const rows = [];
+    if (a.destination === "SCHENGEN") rows.push(["Apply to", (countries.find((k) => k.code === a.apply_to) || {}).name || a.apply_to]);
+    a.fees.forEach((f) => rows.push([f.label, f.amount === null ? "To be confirmed" : f.amount === 0 ? "Free" : `${f.amount.toLocaleString("en-IN")} ${f.currency}`]));
+    if (t.est_decision_by) rows.push(["Decision by", esc(fmt(t.est_decision_by)) + (t.est_decision_worst && t.est_decision_worst !== t.est_decision_by ? `<small>at busy times, ${esc(fmt(t.est_decision_worst))}</small>` : ""), true]);
+    if (a.channel) rows.push(["Where", a.channel.split(";")[0]]);
+    return `<div class="visa"><div class="top"><span class="cc">${esc(cc)}</span><span class="badge ${esc(a.kind)}">${esc(KIND[a.kind] || a.kind)}</span></div>
+      <h3>${esc(name)}</h3><div class="type">${esc(a.option_name)}</div>
+      <dl class="facts">${rows.map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>
+      ${a.checklist.length ? `<details><summary>Documents (${a.checklist.length})</summary><ul>${a.checklist.map((d) => `<li>${esc(d.label)}</li>`).join("")}</ul></details>` : ""}</div>`;
+  }
+
+  function bindPlan() {
+    const sd = $("startDocs");
+    if (sd) sd.onclick = () => say("START", "Start my documents").then(() => { if (S && S.collection) go("docs"); });
+    $("editTrip").onclick = () => { seedFromTrip(S.trip); W.screen = 0; W.error = null; editing = true; render(); };
+  }
+  let editing = false;
+
+  // ---------------- documents ----------------
+  const STATUS = {pending: "To send", received: "Received", ok: "Looks good", warn: "Check this", problem: "Send again"};
+  const DOC_TIPS = {passport: "Photo page, all four corners, no glare.", photo: "Light background, face straight, taken in the last 6 months.",
+                    bank_statement: "PDF from your bank is best. Last months with your name on it.", salary_slips: "Last 3 months.",
+                    itr: "Acknowledgement (ITR-V) for the last 2 to 3 years.", insurance: "Policy that covers the whole trip.",
+                    accommodation: "Bookings or invitation for every night.", itinerary: "Flight reservation and day-wise plan.",
+                    employer_leave_letter: "On letterhead, signed, with your leave dates."};
+
+  function docsHTML() {
+    const col = S && S.collection;
+    if (!col) return emptyHTML("docs", "Your documents", "Check your trip first. Then we'll list exactly what to send, one at a time.", "Check my trip", "trip");
+    const st = col.case_state;
+    const mine = col.items.filter((i) => !i.prepared_by_us);
+    const ours = col.items.filter((i) => i.prepared_by_us);
+    const done = mine.filter((i) => ["ok", "received"].includes(i.status) || i.expert === "approved").length;
+    const pct = mine.length ? done / mine.length : 1;
+    const C = 2 * Math.PI * 36;
+    const msg = {collecting: done === mine.length ? "All sent. We're checking them." : `Send them in any order. Drag a file onto a card, or tap Upload.`,
+                 docs_complete: "All in. A visa expert is checking your file.", in_review: "All in. A visa expert is checking your file now.",
+                 more_info_requested: "The consulate asked for something more. Upload it below."}[st] || "Your file is approved. Nothing more to send.";
+    let h = `<div class="view-head"><div><h1>Your documents</h1><p>${esc(routeText())}</p></div></div>
+      <div class="doc-hero"><div class="ring"><svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="var(--rule-2)" stroke-width="8"/><circle cx="43" cy="43" r="36" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><b>${done}/${mine.length}</b></div>
+      <div><h2 style="margin:0">${done === mine.length ? "Everything's in" : `${mine.length - done} to go`}</h2><p>${esc(msg)}</p></div>
+      ${st === "more_info_requested" ? `<button class="btn primary" type="button" id="extraUp">${ico("up", 18)}Upload what they asked for</button>` : ""}</div>`;
+    const card = (it) => {
+      const cur = it.id === col.current && st === "collecting";
+      const busy = uploading[it.id];
+      const state = it.prepared_by_us ? "ours" : it.expert === "approved" ? "approved" : it.status;
+      const label = it.prepared_by_us ? (it.later ? "After booking" : "We prepare it") : it.expert === "approved" ? "Expert approved" : STATUS[it.status] || it.status;
+      const canUp = !it.prepared_by_us && st === "collecting" && it.expert !== "approved";
+      const note = it.status === "ok" ? "" : (it.messages && it.messages.length ? it.messages.join(" ") : docNote[it.id] || "");
+      const tip = it.status === "pending" && DOC_TIPS[it.id] ? DOC_TIPS[it.id] : "";
+      const icon = state === "ok" || state === "approved" ? "check" : it.prepared_by_us ? "pen" : "docs";
+      return `<div class="doc ${esc(state)}${cur ? " current" : ""}" data-doc="${esc(it.id)}" ${canUp ? 'data-drop="1"' : ""}>
+        <div class="head"><span class="ico">${ico(icon, 20)}</span><div><div class="lbl">${esc(it.label)}</div>${cur ? `<div class="drop-hint" style="color:var(--care);font-weight:600">Next up</div>` : ""}</div></div>
+        ${note && !it.prepared_by_us ? `<div class="msg">${esc(firstPara(note))}</div>` : tip ? `<div class="msg">${esc(tip)}</div>` : it.prepared_by_us ? `<div class="msg">${it.later ? "You get this when you book or pay. Upload it then." : "We write this from your answers. You check and sign it."}</div>` : ""}
+        <div class="foot"><span class="st ${esc(state)}">${esc(label)}</span>
+          ${busy ? `<span class="spin" aria-label="Uploading"></span>` : canUp && it.status !== "ok" ? `<span class="drop-hint">or drop a file</span><button class="up-btn${cur ? " solid" : ""}" type="button" data-up="${esc(it.id)}">${it.status === "pending" ? "Upload" : "Replace"}</button>` : canUp ? `<button class="linkish" type="button" data-up="${esc(it.id)}">Replace</button>` : ""}</div></div>`;
+    };
+    const isIn = (i) => ["ok", "received"].includes(i.status) || i.expert === "approved";
+    const need = mine.filter((i) => !isIn(i)), fine = mine.filter(isIn);
+    if (need.length) h += `<div class="doc-group"><h2>From you</h2><span>${need.length} left</span></div><div class="docs">${need.map(card).join("")}</div>`;
+    if (fine.length) h += `<div class="doc-group"><h2>Sent</h2><span>${fine.length}</span></div><div class="docs">${fine.map(card).join("")}</div>`;
+    if (ours.length) h += `<div class="doc-group"><h2>We handle these</h2><span>Nothing to upload now</span></div><div class="docs">${ours.map(card).join("")}</div>`;
+    h += `<p class="fine" style="margin-top:18px">Photos or PDFs, up to 10 MB each. Files are encrypted before they are stored. Can't find something? Tell the assistant "skip" and send it later.</p>`;
+    return h;
+  }
+
+  function bindDocs() {
+    document.querySelectorAll("[data-up]").forEach((b) => b.onclick = () => pickFile(b.dataset.up));
+    const ex = $("extraUp"); if (ex) ex.onclick = () => pickFile(null);
+    document.querySelectorAll("[data-drop]").forEach((el) => {
+      el.ondragover = (e) => { e.preventDefault(); el.classList.add("drag"); };
+      el.ondragleave = () => el.classList.remove("drag");
+      el.ondrop = (e) => { e.preventDefault(); el.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) upload(f, el.dataset.doc); };
+    });
+  }
+
+  let pickFor = null;
+  function pickFile(docId) { pickFor = docId; $("fileInput").click(); }
+  $("fileInput").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) upload(f, pickFor); };
+
+  function upload(file, docId) {
+    if (file.size > 10 * 1024 * 1024) { toastMsg("That file is over 10 MB. Send a smaller photo or a PDF."); return; }
+    const key = docId || "__extra";
+    uploading[key] = true; render();
+    return enqueue(async () => {
+      logMsg("📎 " + file.name, "me");
+      const form = new FormData();
+      form.append("user_id", USER);
+      if (docId) form.append("doc_id", docId);
+      form.append("file", file);
+      try {
+        const r = await fetch("/upload", {method: "POST", body: form});
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        delete uploading[key];
+        if (docId && data.replies.length) docNote[docId] = data.replies[0];
+        const it = data.collection && data.collection.items.find((i) => i.id === docId);
+        apply(data);
+        if (data.replies.length) toastMsg(it && it.status === "ok" ? `${it.label}: looks good.` : data.replies[0]);
+      } catch (e) {
+        delete uploading[key];
+        toastMsg("The upload didn't go through. Check the file is under 10 MB and try again.");
+        render();
+      }
+    });
+  }
+
+  // ---------------- appointment ----------------
+  function apptHTML() {
+    const col = S && S.collection;
+    if (!col) return emptyHTML("cal", "Appointment", "Check your trip first. If your visa needs a visit to a visa centre, you'll pick your city here.", "Check my trip", "trip");
+    if (!col.needs_appointment) return emptyHTML("cal", "No appointment needed", "Your visa is applied for online or on arrival, so there's no visa centre visit.", "See my status", "status");
+    const st = col.case_state;
+    let h = `<div class="view-head"><div><h1>Appointment</h1><p>Your visit to the visa centre for fingerprints and documents.</p></div></div>`;
+    if (PRE.includes(st)) {
+      return h + `<div class="locked-state">${ico("lock", 34)}<h2>Unlocks when your file is approved</h2><p>A visa expert checks your documents first. Then pick your city here and we'll alert you the moment a slot opens.</p><button class="btn primary" type="button" data-go="docs">Go to my documents</button></div>`;
+    }
+    if (col.appointment) {
+      const d = new Date(col.appointment.date + "T00:00:00");
+      return h + `<div class="card appt-card"><div class="cal"><small>${d.toLocaleDateString("en-GB", {month: "short"}).toUpperCase()}</small><b>${d.getDate()}</b></div>
+        <div><h2 style="margin:0">${esc(d.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"}))}</h2><p style="margin:2px 0 0;color:var(--muted)">${col.appointment.city ? esc(col.appointment.city) + " visa centre" : ""}</p></div></div>
+        <div class="card" style="margin-top:16px"><h2>Bring with you</h2><ul class="bring"><li>Your original passport and any old passports</li><li>Your printed submission pack, with the cover letter signed</li><li>The appointment letter and fee receipt</li></ul>
+        ${col.pack_ready ? `<a class="btn primary" style="margin-top:16px" target="_blank" rel="noopener" href="${packUrl()}">Open my pack (PDF)</a>` : ""}</div>`;
+    }
+    const pref = col.appointment_pref && col.appointment_pref.city;
+    h += `<div class="card"><h2>${pref ? "Your city" : "Which city can you go to?"}</h2><p class="fine" style="margin:0">Pick the visa centre city closest to you. You can change it later.</p>
+      <div class="cities">${CITY_LIST.map((c) => `<button class="chip-btn${pref === c ? " on" : ""}" type="button" data-city="${c}" aria-pressed="${pref === c}">${c}</button>`).join("")}</div></div>`;
+    if (pref) {
+      h += `<div class="grid2" style="margin-top:16px"><div class="card"><h2>Open slots in ${esc(pref)}</h2>` +
+        (col.open_slots.length ? `<div class="slots">${col.open_slots.map((r) => { const d = new Date(r.date + "T00:00:00"); return `<div class="slot"><div class="cal"><small>${d.toLocaleDateString("en-GB", {month: "short"}).toUpperCase()}</small><b>${d.getDate()}</b></div>
+            <div class="when">${esc(d.toLocaleDateString("en-GB", {weekday: "long"}))}<small>${esc(r.note || "Seen on the official site")}</small></div><button class="up-btn" type="button" data-booked="${esc(r.date)}">I booked this</button></div>`; }).join("")}</div>`
+          : `<p class="fine">No open slots seen yet. We watch the official site and alert you here the moment one opens.</p>`) +
+        `<p class="fine" style="margin-bottom:0">Book on the official visa centre site with your own account. Appointments are free. Never pay anyone for a slot.</p></div>
+        <div class="card"><h2>Booked already?</h2><p class="fine" style="margin:0">Tell us the date so we can plan the rest.</p>
+          <div class="booked-form"><label class="field" style="flex:1">Appointment date<input type="date" id="bookDate" min="${isoOf(new Date())}"></label><button class="btn primary" type="button" id="bookBtn" disabled>Save my booking</button></div></div></div>`;
+    }
+    return h;
+  }
+
+  function bindAppt() {
+    document.querySelectorAll("[data-city]").forEach((b) => b.onclick = () => say(b.dataset.city, null, {toast: true}));
+    const bd = $("bookDate"), bb = $("bookBtn");
+    if (bd) bd.oninput = () => bb.disabled = !bd.value;
+    if (bb) bb.onclick = () => booked(bd.value);
+    document.querySelectorAll("[data-booked]").forEach((b) => b.onclick = () => booked(b.dataset.booked));
+  }
+  function booked(iso) {
+    const city = (S.collection.appointment_pref || {}).city || "";
+    confirmModal("Save this booking?", `Your appointment on ${fmt(iso, {weekday: "long", day: "numeric", month: "long", year: "numeric"})}${city ? " in " + city : ""}.`, "Yes, save it",
+      () => say(`booked ${fmt(iso)} ${city}`.trim(), null, {toast: true}));
+  }
+
+  // ---------------- status ----------------
+  function statusHTML() {
+    const col = S && S.collection;
+    if (!col) return emptyHTML("status", "Status", "Once you start your documents, you can follow every step of your application here.", "Check my trip", "trip");
+    const st = col.case_state;
+    const steps = [["Documents", "You send them, we check each one", ["collecting"]],
+                   ["Expert review", "A visa expert checks the whole file", ["docs_complete", "in_review"]]]
+      .concat(col.needs_appointment ? [["Appointment", "You book, we prepare your pack", ["ready_to_file", "slot_booked"]]] : [["File ready", "We prepare your application", ["ready_to_file"]]])
+      .concat([["With the consulate", "Submitted. They decide.", ["submitted", "biometrics_done", "more_info_requested"]],
+               ["Decision", "Approved, or our expert calls you", ["approved", "refused"]],
+               ["Passport back", "Visa in hand", ["delivered", "closed"]]]);
+    const at = steps.findIndex((s) => s[2].includes(st));
+    const now = at < 0 ? 0 : at;
+    const SUB = {more_info_requested: "The consulate asked for more. See Documents.", refused: "Refused. Our expert will contact you about next steps.", approved: "Approved. We'll tell you when your passport is ready.", slot_booked: "Appointment booked."};
+    let h = `<div class="view-head"><div><h1>Status</h1><p>${esc(routeText())}</p></div></div><div class="grid2"><div class="card"><h2>Your application</h2><ol class="journey">` +
+      steps.map(([t, d], i) => `<li class="${i < now || ["delivered", "closed"].includes(st) ? "done" : i === now ? "now" : ""}"><span class="mk">${i < now ? ico("check", 16) : i + 1}</span><div><b>${esc(t)}</b><p>${esc(i === now && SUB[st] ? SUB[st] : d)}</p></div></li>`).join("") + `</ol></div><div style="display:grid;gap:16px;align-content:start">`;
+    if (col.reference) h += `<div class="card"><h2>Reference number</h2><span class="ref">${esc(col.reference)}</span><p class="fine" style="margin-bottom:0">Use this on the visa centre's tracking page.</p></div>`;
+    if (col.pack_ready) h += `<div class="card"><h2>Submission pack</h2><p class="fine" style="margin-top:0">Cover letter, day-wise itinerary and your form details. Check every detail and sign the cover letter.</p><a class="btn primary" target="_blank" rel="noopener" href="${packUrl()}">Open my pack (PDF)</a></div>`;
+    const WORD = {collecting: "Started your documents", in_review: "Sent to a visa expert", docs_complete: "All documents in", ready_to_file: "File approved by expert", slot_booked: "Appointment booked",
+                  submitted: "Submitted", biometrics_done: "Biometrics done", more_info_requested: "Consulate asked for more", approved: "Visa approved", refused: "Visa refused", delivered: "Passport delivered", closed: "Case closed"};
+    const rows = (col.history || []).filter((x) => WORD[x.state]).slice(-8).reverse();
+    if (rows.length) h += `<div class="card"><h2>Updates</h2><ul class="history">${rows.map((x) => `<li><span>${esc(WORD[x.state])}</span><time>${esc(new Date(x.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"}))}</time></li>`).join("")}</ul></div>`;
+    h += `<div class="card danger-zone"><h2>Your data</h2><p class="fine" style="margin-top:0">We delete everything 30 days after your case closes. You can delete it all now. This can't be undone.</p><button class="btn quiet" type="button" id="erase">Delete my data</button></div></div></div>`;
+    return h;
+  }
+  const packUrl = () => `/my/pack?user_id=${encodeURIComponent(USER)}&key=${encodeURIComponent((S && S.key) || "")}`;
+
+  function bindStatus() {
+    const e = $("erase");
+    if (e) e.onclick = () => confirmModal("Delete all your data?", "Your trip, answers and every document you sent will be deleted now. This can't be undone.", "Delete everything", async () => {
+      await say("delete my data", null, {silent: true});
+      await say("DELETE", null);
+      try { localStorage.removeItem("va_user"); } catch (x) {}
+      toastMsg("Done. Your data has been deleted.");
+      setTimeout(() => location.href = "/", 1500);
+    }, true);
+  }
+
+  function emptyHTML(icon, title, text, cta, to) {
+    return `<div class="view-head"><div><h1>${esc(title)}</h1></div></div><div class="empty-state">${ico(icon, 34)}<p>${esc(text)}</p><button class="btn primary" type="button" data-go="${to}">${esc(cta)}</button></div>`;
+  }
+
+  // ---------------- shell ----------------
+  function tabs() {
+    const col = S && S.collection;
+    const docsLeft = col && col.case_state === "collecting" ? col.items.filter((i) => !i.prepared_by_us && i.status === "pending").length : 0;
+    const apptDot = col && col.needs_appointment && col.case_state === "ready_to_file" && !col.appointment;
+    return [["trip", "Trip", "trip", false], ["docs", "Documents", "docs", docsLeft > 0 || (col && col.case_state === "more_info_requested")], ["appt", "Appointment", "cal", apptDot], ["status", "Status", "status", false]];
+  }
+  function renderTabs() {
+    const html = tabs().map(([k, l, ic, dot]) => `<button class="tab" type="button" data-tab="${k}" ${view === k ? 'aria-current="page"' : ""}>${ico(ic, 20)}<span>${l}</span>${dot ? `<span class="dot" aria-label="needs you"></span>` : ""}</button>`).join("");
+    $("sideTabs").innerHTML = html; $("barTabs").innerHTML = html;
+    document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => go(b.dataset.tab));
+    const t = (S && S.trip) || {};
+    const stops = t.stops || [];
+    $("sidePass").innerHTML = stops.length
+      ? `<div>Your trip</div><div class="route">IN → ${stops.map(([c]) => esc(c)).join(" → ")}</div><div>${t.depart ? esc(fmt(t.depart, {day: "numeric", month: "short"})) + " to " + esc(fmt(t.return)) : ""}</div><div class="mrz">${esc(("P<INDVISA<" + stops.map(([c]) => c).join("<")).padEnd(40, "<"))}</div>`
+      : `<div>No trip yet</div><div class="route">IN → ?</div><div>Answer a few questions to get your visa plan.</div>`;
+  }
+
+  function go(v) {
+    view = v; editing = editing && v === "trip";
+    try { history.replaceState(null, "", "#" + v); } catch (e) {}
+    render(); window.scrollTo({top: 0});
+  }
+
+  function render() {
+    if (modalOpen && document.querySelector(".modal [data-keep]")) {}
+    renderTabs();
+    const el = $("view");
+    if (view === "trip") {
+      const showPlan = S && S.result && ["done", "collecting", "consent"].includes(S.step) && !editing && !running;
+      el.innerHTML = showPlan ? planHTML() : wizardHTML();
+      showPlan ? bindPlan() : bindWizard();
+    } else if (view === "docs") { el.innerHTML = docsHTML(); bindDocs(); }
+    else if (view === "appt") { el.innerHTML = apptHTML(); bindAppt(); }
+    else { el.innerHTML = statusHTML(); bindStatus(); }
+    el.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { if (b.dataset.go === "trip") editing = false; go(b.dataset.go); });
+  }
+
+  // ---------------- assistant ----------------
+  function format(text) {
+    let html = "", inList = false;
+    for (const raw of esc(text).split("\n")) {
+      const line = raw.replace(/\*([^*]+)\*/g, "<b>$1</b>");
+      if (/^- /.test(line)) { if (!inList) { html += "<ul>"; inList = true; } html += "<li>" + line.slice(2) + "</li>"; continue; }
+      if (inList) { html += "</ul>"; inList = false; }
+      html += line === "" ? "<br>" : line + "<br>";
+    }
+    if (inList) html += "</ul>";
+    return html.replace(/(<br>)+$/, "");
+  }
+  function logMsg(text, who) {
+    const d = document.createElement("div");
+    d.className = "bubble " + who;
+    d.innerHTML = who === "bot" ? format(text) : esc(text);
+    $("log").appendChild(d);
+    $("log").scrollTop = $("log").scrollHeight;
+    if (who === "bot" && !$("drawer").classList.contains("open")) { unread++; badge(); }
+  }
+  function badge() {
+    for (const id of ["fabBadge", "topBadge"]) { $(id).hidden = !unread; $(id).textContent = unread; }
+  }
+  function showTyping() {
+    const t = document.createElement("div");
+    t.className = "typing"; t.innerHTML = "<i></i><i></i><i></i>"; t.setAttribute("aria-label", "Typing");
+    $("log").appendChild(t); $("log").scrollTop = $("log").scrollHeight;
+    return t;
+  }
+  function quickReplies(text) {
+    const q = $("quick"); q.innerHTML = "";
+    const b = [];
+    const col = S && S.collection;
+    if (/Reply DELETE to confirm|DELETE लिखें/.test(text)) b.push(["Yes, delete everything", "DELETE"], ["Keep my data", "no"]);
+    else if (col && col.case_state === "collecting" && col.current) b.push(["Upload this document", "__up"], ["Do it later", "skip"], ["What's left?", "list"]);
+    else {
+      const menu = [...text.matchAll(/^(\d+)\.\s+(.+)$/gm)];
+      if (menu.length >= 2) menu.forEach((m) => b.push([m[2], m[1]]));
+      else if (/YES or NO|YES या NO/.test(text)) b.push(["Yes", "yes"], ["No", "no"]);
+      else if (/Reply START|START लिखें/.test(text)) b.push(["Start my documents", "START"]);
+    }
+    for (const [l, v] of b) {
+      const x = document.createElement("button"); x.type = "button"; x.textContent = l;
+      x.onclick = () => v === "__up" ? (closeChat(), go("docs"), pickFile(col.current)) : say(v, l);
+      q.appendChild(x);
+    }
+  }
+  function openChat() {
+    $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").classList.add("on");
+    unread = 0; badge(); setTimeout(() => $("say").focus(), 200);
+  }
+  function closeChat() { $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").classList.remove("on"); }
+  document.querySelectorAll("[data-open-chat]").forEach((b) => b.onclick = openChat);
+  $("closeChat").onclick = closeChat; $("scrim").onclick = closeChat;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (document.querySelector(".modal")) closeModal(); else closeChat(); } });
+  $("compose").onsubmit = (e) => {
+    e.preventDefault();
+    const v = $("say").value.trim(); if (!v) return;
+    $("say").value = "";
+    if (/^(new|restart|reset|start over)$/i.test(v)) { editing = true; resetWizard(); go("trip"); closeChat(); return; }
+    say(v);
+  };
+  $("langBtn").onclick = () => say(S && S.lang === "hi" ? "english" : "hindi", null);
+
+  // ---------------- modal + toast ----------------
+  let lastFocus = null;
+  function modal(html) {
+    closeModal();
+    lastFocus = document.activeElement;
+    const m = document.createElement("div");
+    m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.innerHTML = `<div class="modal-box">${html}</div>`;
+    document.body.appendChild(m); modalOpen = true;
+    const f = m.querySelector("[data-primary]") || m.querySelector("button"); if (f) f.focus();
+    m.addEventListener("click", (e) => { if (e.target === m) closeModal(); });
+    return m;
+  }
+  function closeModal() { const m = document.querySelector(".modal"); if (m) m.remove(); modalOpen = false; if (lastFocus) lastFocus.focus && lastFocus.focus(); }
+  function confirmModal(title, text, yes, fn, danger) {
+    const m = modal(`<h2>${esc(title)}</h2><div class="body">${esc(text)}</div><div class="acts"><button class="btn quiet" type="button" data-no>Cancel</button><button class="btn ${danger ? "danger" : "primary"}" type="button" data-primary>${esc(yes)}</button></div>`);
+    m.querySelector("[data-no]").onclick = closeModal;
+    m.querySelector("[data-primary]").onclick = () => { closeModal(); fn(); };
+  }
+  function consentModal(text) {
+    const body = format(text.replace(/\n*Reply AGREE.*$/s, "").replace(/\n*आगे बढ़ने के लिए AGREE.*$/s, ""));
+    const m = modal(`<h2>Before you send documents</h2><div class="body">${body}</div><div class="acts"><button class="btn quiet" type="button" data-no>Not now</button><button class="btn gold" type="button" data-primary>I agree</button></div>`);
+    m.querySelector("[data-no]").onclick = closeModal;
+    m.querySelector("[data-primary]").onclick = async () => { closeModal(); await say("AGREE", "I agree"); if (S && S.collection) go("docs"); };
+  }
+  function toastMsg(text) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.setAttribute("role", "status");
+    const short = firstPara(text).split("\n")[0];
+    t.innerHTML = `<span>${esc(short.length > 160 ? short.slice(0, 157) + "…" : short)}</span><button type="button" aria-label="Dismiss">✕</button>`;
+    t.querySelector("button").onclick = () => t.remove();
+    $("toasts").appendChild(t);
+    setTimeout(() => t.remove(), 6500);
+  }
+
+  // ---------------- start ----------------
+  async function boot() {
+    resetWizard();
+    try { countries = await (await fetch("/countries")).json(); } catch (e) {}
+    countries.forEach((c) => NAMES[c.code] = c.name);
+    let data = null;
+    try { data = await (await fetch("/updates?user_id=" + encodeURIComponent(USER))).json(); } catch (e) {}
+    if (data) { S = data; for (const r of data.replies || []) logMsg(r, "bot"); }
+    if (!$("log").children.length) logMsg("Hi! I'm your visa assistant. Ask me anything about your trip, or type HINDI for Hindi.", "bot");
+    unread = 0; badge();
+    // From the landing page: /app?to=FR,CH&depart=...&ret=...
+    const p = new URLSearchParams(location.search);
+    if (p.get("to")) {
+      if (p.get("depart")) { W.depart = p.get("depart"); W.ret = p.get("ret") || W.depart; }
+      p.get("to").split(",").forEach(addStop);
+      const n = Math.max(1, days(W.depart, W.ret)), k = W.stops.length;
+      W.stops.forEach((s, i) => s.nights = Math.max(1, Math.floor(n / k) + (i < n % k ? 1 : 0)));
+      editing = true;
+      history.replaceState(null, "", "/app");
+    } else if (S && S.trip && S.trip.stops && !S.result) {
+      seedFromTrip(S.trip);
+    }
+    const h = location.hash.slice(1);
+    if (["trip", "docs", "appt", "status"].includes(h)) view = h;
+    else if (S && S.collection) view = PRE.includes(S.collection.case_state) ? "docs" : "status";
+    if (S && S.step === "consent") consentModal("We keep your files encrypted and use them only for your visa.\n- Only our visa experts see them.\n- We delete them 30 days after your case closes.");
+    render();
+  }
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["trip", "docs", "appt", "status"].includes(h) && h !== view) go(h); });
+  boot();
+})();
+</script>
+</body>
+</html>

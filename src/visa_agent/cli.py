@@ -1,0 +1,136 @@
+"""Command line: visa-agent discover examples/trip-europe.json"""
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+import sys
+from pathlib import Path
+
+from .discovery.engine import DiscoveryEngine
+from .models import TripRequest
+from .rules_brain.loader import RulesBrain
+
+
+def _print_result(result) -> None:
+    print(f"\nVerdict: {result.verdict.value.upper()}")
+    for a in result.authorisations:
+        print(f"\n== {a.destination}: {a.option_name}  (apply to {a.apply_to})")
+        print(f"   Channel: {a.channel}")
+        for f in a.fees:
+            amount = f"{f.amount:g} {f.currency}" if f.amount is not None else "amount to confirm"
+            print(f"   Fee: {f.label}: {amount}" + (f"  ({f.note})" if f.note else ""))
+        t = a.timeline
+        if t.earliest_submit or t.latest_submit:
+            print(f"   Submit window: {t.earliest_submit or '-'} to {t.latest_submit or '-'}")
+        if t.planned_submit:
+            print(f"   Plan to submit around {t.planned_submit}")
+        print(f"   Decision expected by {t.est_decision_by} (worst case {t.est_decision_worst})")
+        print(f"   Rules: {a.rule_version} [{a.rule_status.value}]")
+        print("   Checklist:")
+        for d in a.checklist:
+            print(f"     - {d.label}")
+        for n in a.notes:
+            print(f"   Note: {n}")
+    if result.flags:
+        print("\nFlags:")
+        for f in result.flags:
+            print(f"  [{f.severity.value}] {f.message}")
+    if result.unsupported:
+        print(f"\nNo rules yet for: {', '.join(result.unsupported)}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="visa-agent")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("discover", help="run Discovery on a trip JSON file")
+    d.add_argument("trip", type=Path)
+    d.add_argument("--json", action="store_true", help="print raw JSON")
+    sub.add_parser("rules", help="list loaded corridors")
+    sub.add_parser("chat", help="try the Discovery chat in the terminal")
+    sub.add_parser("watch-rules", help="check every official source page for changes")
+    tk = sub.add_parser("tick", help="send due reminders (run hourly or daily)")
+    tk.add_argument("--today", help="pretend today is this date (YYYY-MM-DD), for testing")
+    pg = sub.add_parser("purge", help="delete data of closed cases older than N days (DPDP)")
+    pg.add_argument("--days", type=int, default=30)
+    args = p.parse_args(argv)
+
+    brain = RulesBrain.load()
+    if args.cmd == "rules":
+        for c in brain.corridors():
+            print(f"{c.id:15} v{c.version}  {c.destination:9} {c.status.value:9} options={[o.id for o in c.options]}")
+        return 0
+
+    if args.cmd == "watch-rules":
+        from .rules_brain import watcher
+        report = watcher.run(brain)
+        marks = {"same": "  same   ", "new": "  NEW    ", "changed": "! CHANGED", "error": "x ERROR  "}
+        for r in report:
+            print(f"{marks[r['status']]}  {r['url']}")
+            print(f"           used by {', '.join(r['corridors'])}" + (f"  ({r['error']})" if r.get("error") else ""))
+        changed = [r for r in report if r["status"] == "changed"]
+        print(f"\n{len(report)} pages checked, {len(changed)} changed, "
+              f"{sum(r['status'] == 'error' for r in report)} could not be reached.")
+        if changed:
+            print("A visa expert must read the changed pages and update the rules (new version, status: draft).")
+        return 1 if changed else 0
+
+    if args.cmd == "tick":
+        from datetime import date as _date
+        from .channels import whatsapp
+        from .conversation.flow import DiscoveryChat
+        from .journey import reminders
+        today = _date.fromisoformat(args.today) if args.today else None
+        n = reminders.run(DiscoveryChat(brain), today=today, send=whatsapp.send_text)
+        print(f"Sent {n} reminder(s).")
+        return 0
+
+    if args.cmd == "purge":
+        from .journey.retention import purge
+        n = purge(days=args.days)
+        print(f"Deleted {n} closed case(s) older than {args.days} days.")
+        return 0
+
+    if args.cmd == "chat":
+        from .conversation.flow import DiscoveryChat
+        bot = DiscoveryChat(brain)
+        print("Visa assistant (type 'quit' to exit, 'hindi' for Hindi, '/upload <file> [doc_id]' to send a document)\n")
+        for r in bot.handle("terminal", "hello"):
+            print(f"Bot: {r}\n")
+        while True:
+            try:
+                text = input("You: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return 0
+            if text.lower() in ("quit", "exit"):
+                return 0
+            if not text:
+                continue
+            if text.startswith("/upload"):
+                parts = shlex.split(text)
+                if len(parts) < 2:
+                    print("\nUsage: /upload <path> [doc_id]\n")
+                    continue
+                path = Path(parts[1]).expanduser()
+                if not path.exists():
+                    print(f"\nFile not found: {path}\n")
+                    continue
+                replies = bot.handle_file("terminal", path.name, path.read_bytes(), parts[2] if len(parts) > 2 else None)
+            else:
+                replies = bot.handle("terminal", text)
+            for r in replies:
+                print(f"\nBot: {r}")
+            print()
+
+    req = TripRequest.model_validate(json.loads(args.trip.read_text()))
+    result = DiscoveryEngine(brain).run(req)
+    if args.json:
+        print(result.model_dump_json(indent=2))
+    else:
+        _print_result(result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
