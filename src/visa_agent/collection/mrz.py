@@ -134,7 +134,15 @@ def normalize_line1(line: str) -> str:
     s = re.sub(r"[^A-Z0-9<]", "", clean_line(line))
     if not s.startswith("P"):
         return line
-    return (s[:2] + s[2:].translate(_TO_LETTER) + "<" * 44)[:44]
+    s = s[:2] + s[2:].translate(_TO_LETTER)
+    # Line 1 has no check digits, so a lost or misread letter in the country code shifts the whole
+    # name ("P<NDSHARMA" would read as surname HARMA). No country code starts with ND, and IND
+    # misread as LND/1ND/IN0 is still IND.
+    if s[2:4] == "ND" and s[4:5].isalpha():
+        s = s[:2] + "I" + s[2:]
+    elif re.fullmatch(r"[IL1J]N[D0O]", s[2:5]) and s[2:5] != "IND":
+        s = s[:2] + "IND" + s[5:]
+    return (s + "<" * 44)[:44]
 
 
 def normalize_line2(line: str) -> str:

@@ -111,6 +111,22 @@ uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , custo
   "made no wrong edit". Wrong edits fail CI; missed changes don't (an expert still reads every changed page).
   The baseline (no model) is precise but finds 44% of changes; run `visa-agent eval --rules-model` to score a model.
 
+### UI check
+
+[scripts/ui_check.py](scripts/ui_check.py) clicks through the site like a customer and an expert, in a
+desktop and a phone-sized browser: two demo trips (Schengen and Dubai) from the wizard to filled
+documents, the assistant, the Hindi switch, a reload, and the expert desk. It fails on any browser error,
+failed request, page wider than the screen, or serious axe accessibility issue (55 checks).
+
+```bash
+uvicorn visa_agent.api:app --port 8000 &
+python scripts/ui_check.py http://127.0.0.1:8000 --token "$VISA_AGENT_EXPERT_TOKEN"
+```
+
+Its first run found a server crash (switching to Hindi while collecting documents), a data-loss bug
+(switching language after the plan restarted the trip and deleted the uploads), and a CSS clash that
+blanked every visa card header on phones. All fixed, with a regression test.
+
 ## Keeping rules up to date (rules agent)
 
 Official pages change: fees rise, processing times move, a document is added. The watcher checks every source page
@@ -180,9 +196,9 @@ Try it without an assistant: `python scripts/mcp_demo.py` (stdio) or `python scr
 Point the app at any OpenAI-compatible server. Passports never leave your machines.
 
 ```bash
-ollama pull qwen2.5vl:7b
+ollama pull gemma3:4b
 export VISA_AGENT_VISION_URL=http://localhost:11434/v1
-export VISA_AGENT_VISION_MODEL=qwen2.5vl:7b
+export VISA_AGENT_VISION_MODEL=gemma3:4b
 visa-agent eval          # now includes the vision suite
 ```
 
@@ -203,6 +219,69 @@ brew install tesseract && uv pip install -e ".[ocr-tesseract]"
 ```
 
 Without OCR, the photo is saved for the expert and the customer can type the 2 lines instead.
+
+How a photo is read, in order:
+
+1. **Straighten** the page (a projection-profile deskew in Pillow, about 0.1 s), then OCR the whole page.
+2. If that doesn't verify, OCR the **strip alone**: cut out, contrast-stretched and enlarged.
+3. If OCR still can't verify, ask the **vision model** (when one is set up). The model's reading goes through the same checks.
+4. **Repair** misreads using the strip's own check digits ([mrz_repair.py](src/visa_agent/collection/mrz_repair.py)):
+   a letter where a digit must be (B, O, I in a date), a wide M read as NM, a doubled glyph (11IND).
+   A repair is accepted only if **exactly one** reading passes all five check digits.
+5. **Second witness** for the one character check digits can't protect: the first letter of the passport
+   number. Letters ten apart score the same (M and W, F and P, G and Q), and so do L and 1. So the number
+   must have the Indian shape (one letter, seven digits) and must agree with the number printed on the page.
+   When the printed number can't be read and the letter has a look-alike twin, the customer confirms it.
+
+What we deliberately do not do: change one digit into another. A check digit says a field is wrong, not
+which digit is wrong. Measured on 3,264 simulated misreads, "fixing" 3 to 8 and similar accepted 92 wrong
+readings out of 669 such cases.
+
+| Simulated misreads (3,264 strips, 1 to 3 errors each) | Correct | Wrong accepted |
+| --- | --- | --- |
+| Before (first candidate that passes) | 1,376 | 112 |
+| Now (unique candidate, number shape, plausibility) | 1,221 | 4 |
+
+The 4 left need two errors that cancel out in the check digits, which no reader can see. The test
+[test_mrz_repair.py](tests/test_mrz_repair.py) keeps this from coming back.
+
+### Vision benchmark: real-world photos
+
+`visa-agent vision-bench` makes synthetic passport pages (fake people, marked SAMPLE) worse the way phones
+do, and runs every reader on the same pages. A reading counts only when the code accepts it;
+**wrong accepted readings must stay at 0**.
+
+![Clean, blurred, glare / dim, phone photo, tilted](evals/vision_bench_examples.jpg)
+
+| Reader (20 pages per condition) | clean | blur | tilt | glare | dim | phone | Total | Wrong |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| tesseract on the page, before this work | 6/10 | 7/10 | 0/10 | 6/10 | 1/10 | 3/10 | 23/60 | 0 |
+| tesseract on the page, straightened | 17 | 9 | 18 | 13 | 0 | 11 | 68/120 | 0 |
+| **the product, OCR only** | 18 | 13 | 19 | 14 | 10 | 14 | **88/120** | **0** |
+
+Full report: [evals/VISION_BENCH.md](evals/VISION_BENCH.md). Building the benchmark also found two safety
+bugs, both fixed: the old repair accepted the first candidate that passed (3% wrong on misreads), and an
+OCR'd W for M in the first letter passed every check digit.
+
+Add vision models to the same table (any OpenAI-compatible server):
+
+```bash
+visa-agent vision-bench --models "gemma3:4b@http://localhost:11434/v1"
+```
+
+### Fine-tuning the vision model (Apple Silicon, MLX)
+
+[scripts/finetune_mac.sh](scripts/finetune_mac.sh) trains a QLoRA adapter for Gemma 3 4B on 800 synthetic
+passport photos (whole pages, zoomed strips, and some non-passports answered with nulls), with the exact
+prompts the product sends. Training pages never overlap the benchmark pages. Then it serves the base and
+the tuned model side by side and benchmarks both:
+
+```bash
+bash scripts/finetune_mac.sh all        # or: setup, data, check, train, bench
+```
+
+Every training answer is one the product's own verifier accepts (tested), so the model is never taught a
+wrong strip. Whatever the model reads, the code above still decides.
 
 ## Document storage
 

@@ -64,6 +64,19 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--rules-model", action="store_true",
                     help="also score the rules agent with the model in VISA_AGENT_LLM_URL/MODEL (slow on a laptop)")
     pg.add_argument("--days", type=int, default=30)
+    vb = sub.add_parser("vision-bench", help="read synthetic passport photos (blur, tilt, glare, dim, phone) with OCR "
+                        "and vision models; writes evals/VISION_BENCH.md")
+    vb.add_argument("--models", default="", help="comma-separated vision models on VISA_AGENT_VISION_URL, e.g. gemma3:4b")
+    vb.add_argument("-n", type=int, default=10, help="pages per condition (default 10)")
+    vb.add_argument("--conditions", default="", help="comma-separated subset of: " + ", ".join(
+        ["clean", "blur", "tilt", "glare", "low_light", "phone"]))
+    vb.add_argument("--save-images", default="", help="folder to save one example image per condition")
+    vb.add_argument("--models-only", action="store_true", help="skip the OCR rows")
+    vb.add_argument("--out", default="evals/VISION_BENCH.md")
+    fd = sub.add_parser("finetune-data", help="write synthetic passport photos + answers for fine-tuning (mlx_vlm.train format)")
+    fd.add_argument("--out", default="finetune/data")
+    fd.add_argument("--train", type=int, default=800)
+    fd.add_argument("--valid", type=int, default=80)
     args = p.parse_args(argv)
 
     brain = RulesBrain.load()
@@ -169,6 +182,46 @@ def main(argv: list[str] | None = None) -> int:
             print("Rules agent made wrong edits:", ", ".join(wrong_edits))
             return 1
         return 1 if any(100 * s.passed / s.total < args.min_score for s in safety) else 0
+
+    if args.cmd == "finetune-data":
+        from pathlib import Path as _P
+        from . import finetune_data
+        counts = finetune_data.build(_P(args.out), n_train=args.train, n_valid=args.valid)
+        print(f"Wrote {counts['train']} training and {counts['valid']} validation examples to {args.out}/")
+        return 0
+
+    if args.cmd == "vision-bench":
+        import json as _json
+        import os as _os
+        from pathlib import Path as _P
+        from . import vision_bench as vbm
+        readers = {}
+        engine = vbm.ocr_engine()
+        if engine and not args.models_only:
+            readers[f"{engine} (page)"] = vbm.read_ocr_page
+            readers["product, OCR only"] = vbm.pipeline_reader(None)
+        models = [vbm.parse_model_spec(m.strip()) for m in args.models.split(",") if m.strip()]
+        if any(url is None for _, _, url in models) and not _os.environ.get("VISA_AGENT_VISION_URL"):
+            print("--models needs VISA_AGENT_VISION_URL (e.g. http://localhost:11434/v1) or name@url for each model")
+            return 2
+        for label, m, url in models:
+            readers[f"model: {label}"] = vbm.model_reader(m, url)
+            if engine and not args.models_only:
+                readers[f"product, OCR + {label}"] = vbm.pipeline_reader(m, url)
+        if not readers:
+            print("Nothing to run: install tesseract (brew install tesseract; pip install pytesseract) or pass --models")
+            return 2
+        conds = [c.strip() for c in args.conditions.split(",") if c.strip()] or None
+        res = vbm.run(readers, n=args.n, conditions=conds, progress=print, save_images=args.save_images or None)
+        served = ", ".join(f"{label} at {url or _os.environ.get('VISA_AGENT_VISION_URL')}" for label, _, url in models)
+        note = "OCR engine: " + (engine or "none") + ". Models: " + (served or "none") + "."
+        out = _P(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(vbm.report(res, args.n, note))
+        out.with_suffix(".json").write_text(_json.dumps(vbm.to_json(res), indent=2, default=str))
+        print("\n" + vbm.report(res, args.n, note))
+        print(f"Written: {out} and {out.with_suffix('.json')}")
+        return 1 if any(c.wrong for row in res.values() for c in row.values()) else 0
 
     if args.cmd == "purge":
         from .journey.retention import purge

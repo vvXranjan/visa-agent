@@ -11,3 +11,5 @@ data/
 evals/vision_samples.json
 evals/proposal-*.yaml
 ui-check/
+finetune/
+evals/VISION_BENCH_FINETUNE.json

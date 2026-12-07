@@ -1,0 +1,390 @@
+{
+  "tesseract (page)": {
+    "clean": {
+      "correct": 17,
+      "refused": 3,
+      "wrong": 0,
+      "seconds_per_page": 0.39,
+      "examples": [
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (unknown)"
+          ]
+        },
+        {
+          "page": 15,
+          "outcome": "refused",
+          "truth": "T5253888",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (differs)"
+          ]
+        },
+        {
+          "page": 19,
+          "outcome": "refused",
+          "truth": "C2220297",
+          "read": null,
+          "problems": [
+            "TD3 lines must be 44 characters (got 44 and 47)"
+          ]
+        }
+      ]
+    },
+    "blur": {
+      "correct": 9,
+      "refused": 11,
+      "wrong": 0,
+      "seconds_per_page": 0.43,
+      "examples": [
+        {
+          "page": 1,
+          "outcome": "refused",
+          "truth": "P1318609",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (unknown)"
+          ]
+        },
+        {
+          "page": 5,
+          "outcome": "refused",
+          "truth": "D8625276",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (differs)"
+          ]
+        },
+        {
+          "page": 6,
+          "outcome": "refused",
+          "truth": "W7971147",
+          "read": null,
+          "problems": [
+            "strip not found"
+          ]
+        }
+      ]
+    },
+    "tilt": {
+      "correct": 18,
+      "refused": 2,
+      "wrong": 0,
+      "seconds_per_page": 0.52,
+      "examples": [
+        {
+          "page": 15,
+          "outcome": "refused",
+          "truth": "T5253888",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (differs)"
+          ]
+        },
+        {
+          "page": 17,
+          "outcome": "refused",
+          "truth": "M1313735",
+          "read": null,
+          "problems": [
+            "TD3 lines must be 44 characters (got 44 and 45)"
+          ]
+        }
+      ]
+    },
+    "glare": {
+      "correct": 13,
+      "refused": 7,
+      "wrong": 0,
+      "seconds_per_page": 0.39,
+      "examples": [
+        {
+          "page": 0,
+          "outcome": "refused",
+          "truth": "L2601815",
+          "read": null,
+          "problems": [
+            "check digits failed"
+          ]
+        },
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "first letter of the number not confirmed (unknown)"
+          ]
+        },
+        {
+          "page": 4,
+          "outcome": "refused",
+          "truth": "M4323194",
+          "read": null,
+          "problems": [
+            "bad date in MRZ: invalid literal for int() with base 10: '0M'"
+          ]
+        }
+      ]
+    },
+    "low_light": {
+      "correct": 0,
+      "refused": 20,
+      "wrong": 0,
+      "seconds_per_page": 5.2,
+      "examples": [
+        {
+          "page": 0,
+          "outcome": "refused",
+          "truth": "L2601815",
+          "read": null,
+          "problems": [
+            "strip not found"
+          ]
+        },
+        {
+          "page": 1,
+          "outcome": "refused",
+          "truth": "P1318609",
+          "read": null,
+          "problems": [
+            "strip not found"
+          ]
+        },
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "strip not found"
+          ]
+        }
+      ]
+    },
+    "phone": {
+      "correct": 11,
+      "refused": 9,
+      "wrong": 0,
+      "seconds_per_page": 0.43,
+      "examples": [
+        {
+          "page": 1,
+          "outcome": "refused",
+          "truth": "P1318609",
+          "read": null,
+          "problems": [
+            "strip not found"
+          ]
+        },
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "bad date in MRZ: invalid literal for int() with base 10: 'G3'"
+          ]
+        },
+        {
+          "page": 9,
+          "outcome": "refused",
+          "truth": "N3212233",
+          "read": null,
+          "problems": [
+            "TD3 lines must be 44 characters (got 44 and 56)"
+          ]
+        }
+      ]
+    }
+  },
+  "product, OCR only": {
+    "clean": {
+      "correct": 18,
+      "refused": 2,
+      "wrong": 0,
+      "seconds_per_page": 0.4,
+      "examples": [
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "We read your passport number as H0824628. Its first letter is easy to misread, so please check it. If it's different, type the 2 lines at the bottom of the photo page."
+          ]
+        },
+        {
+          "page": 15,
+          "outcome": "refused",
+          "truth": "T5253888",
+          "read": null,
+          "problems": [
+            "The passport number printed on the page and the one in the 2 bottom lines don't agree. Send a sharper photo, or type the 2 lines at the bottom."
+          ]
+        }
+      ]
+    },
+    "blur": {
+      "correct": 13,
+      "refused": 7,
+      "wrong": 0,
+      "seconds_per_page": 0.53,
+      "examples": [
+        {
+          "page": 1,
+          "outcome": "refused",
+          "truth": "P1318609",
+          "read": null,
+          "problems": [
+            "We read your passport number as P1318609. Its first letter is easy to misread, so please check it. If it's different, type the 2 lines at the bottom of the photo page."
+          ]
+        },
+        {
+          "page": 5,
+          "outcome": "refused",
+          "truth": "D8625276",
+          "read": null,
+          "problems": [
+            "The passport number printed on the page and the one in the 2 bottom lines don't agree. Send a sharper photo, or type the 2 lines at the bottom."
+          ]
+        },
+        {
+          "page": 6,
+          "outcome": "refused",
+          "truth": "W7971147",
+          "read": null,
+          "problems": [
+            "We couldn't read the 2 lines at the bottom of the photo page. Send a sharper photo, flat, with no glare, or type those 2 lines."
+          ]
+        }
+      ]
+    },
+    "tilt": {
+      "correct": 19,
+      "refused": 1,
+      "wrong": 0,
+      "seconds_per_page": 0.55,
+      "examples": [
+        {
+          "page": 15,
+          "outcome": "refused",
+          "truth": "T5253888",
+          "read": null,
+          "problems": [
+            "The passport number printed on the page and the one in the 2 bottom lines don't agree. Send a sharper photo, or type the 2 lines at the bottom."
+          ]
+        }
+      ]
+    },
+    "glare": {
+      "correct": 14,
+      "refused": 6,
+      "wrong": 0,
+      "seconds_per_page": 0.49,
+      "examples": [
+        {
+          "page": 0,
+          "outcome": "refused",
+          "truth": "L2601815",
+          "read": null,
+          "problems": [
+            "Some passport details failed the security check digits (personal number, composite). This is usually a blurry photo. Please send a sharper one."
+          ]
+        },
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "We read your passport number as H0824628. Its first letter is easy to misread, so please check it. If it's different, type the 2 lines at the bottom of the photo page."
+          ]
+        },
+        {
+          "page": 4,
+          "outcome": "refused",
+          "truth": "M4323194",
+          "read": null,
+          "problems": [
+            "We couldn't read the passport lines clearly (bad date in MRZ: invalid literal for int() with base 10: '0M'). Please send a sharper photo."
+          ]
+        }
+      ]
+    },
+    "low_light": {
+      "correct": 10,
+      "refused": 10,
+      "wrong": 0,
+      "seconds_per_page": 5.65,
+      "examples": [
+        {
+          "page": 2,
+          "outcome": "refused",
+          "truth": "H0824628",
+          "read": null,
+          "problems": [
+            "We couldn't read the 2 lines at the bottom of the photo page. Send a sharper photo, flat, with no glare, or type those 2 lines."
+          ]
+        },
+        {
+          "page": 3,
+          "outcome": "refused",
+          "truth": "M1819093",
+          "read": null,
+          "problems": [
+            "We couldn't read the passport lines clearly (bad date in MRZ: invalid literal for int() with base 10: 'D8'). Please send a sharper photo."
+          ]
+        },
+        {
+          "page": 4,
+          "outcome": "refused",
+          "truth": "M4323194",
+          "read": null,
+          "problems": [
+            "We read your passport number as W4323194. Its first letter is easy to misread, so please check it. If it's different, type the 2 lines at the bottom of the photo page."
+          ]
+        }
+      ]
+    },
+    "phone": {
+      "correct": 14,
+      "refused": 6,
+      "wrong": 0,
+      "seconds_per_page": 0.53,
+      "examples": [
+        {
+          "page": 1,
+          "outcome": "refused",
+          "truth": "P1318609",
+          "read": null,
+          "problems": [
+            "We couldn't read the 2 lines at the bottom of the photo page. Send a sharper photo, flat, with no glare, or type those 2 lines."
+          ]
+        },
+        {
+          "page": 12,
+          "outcome": "refused",
+          "truth": "D0928159",
+          "read": null,
+          "problems": [
+            "The passport number printed on the page and the one in the 2 bottom lines don't agree. Send a sharper photo, or type the 2 lines at the bottom."
+          ]
+        },
+        {
+          "page": 13,
+          "outcome": "refused",
+          "truth": "M9571177",
+          "read": null,
+          "problems": [
+            "Some passport details failed the security check digits (composite). This is usually a blurry photo. Please send a sharper one."
+          ]
+        }
+      ]
+    }
+  }
+}
