@@ -95,6 +95,10 @@ def main(argv: list[str] | None = None) -> int:
         (root / "evals").mkdir(exist_ok=True)
         (root / "evals" / "REPORT.md").write_text(evals.report(suites))
         (root / "evals" / "results.json").write_text(evals.to_json(suites))
+        vis = next((s for s in suites if s.name == "vision" and s.raw), None)
+        if vis:
+            import json as _json
+            (root / "evals" / "vision_samples.json").write_text(_json.dumps(vis.raw, indent=2, default=str))
         for s in suites:
             score = f"{100 * s.passed / s.total:5.1f}%" if s.total else "  n/a "
             print(f"{s.name:12} {s.passed:4}/{s.total:<4} {score}  {s.note[:70]}")

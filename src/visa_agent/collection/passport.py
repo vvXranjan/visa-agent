@@ -121,7 +121,7 @@ def check_passport(*, text: Optional[str] = None, image: Optional[bytes] = None,
             # No OCR here (e.g. on Vercel) or OCR missed the strip: ask the vision model, then verify it.
             from ..llm import vision
             if vision.available():
-                vision_note = vision.verify_passport(vision.read("passport", image) or {}, today=today)
+                _, vision_note = vision.read_passport(image, today=today)
                 if vision_note["mrz"] and vision_note["verified"]:
                     text, read_by = "\n".join(vision_note["mrz"]), "vision:" + vision.model_name()
                 elif vision_note["mrz"]:

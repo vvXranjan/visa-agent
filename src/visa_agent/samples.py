@@ -100,16 +100,42 @@ def photo_png(w: int = 600, h: int = 771) -> bytes:
     return buf.getvalue()
 
 
+def _font(size: int):
+    from PIL import ImageFont
+    try:
+        return ImageFont.load_default(size=size)       # scalable font, Pillow 10.1+
+    except TypeError:
+        return ImageFont.load_default()
+
+
 def passport_png(l1: str, l2: str) -> bytes:
-    """A plain image of the passport photo page with the MRZ strip. Text is drawn with
-    Pillow's default font, so OCR may not read it: the demo types the strip instead."""
+    """A passport photo page laid out like the real one: printed fields on the right, the
+    machine-readable strip at the bottom in fixed-width characters. Marked SAMPLE, not valid."""
     from PIL import Image, ImageDraw
-    img = Image.new("RGB", (1000, 640), (236, 240, 232))
+    from .collection.mrz import parse_td3
+    m = parse_td3(l1, l2)
+    W, H = 1400, 980
+    img = Image.new("RGB", (W, H), (233, 238, 229))
     d = ImageDraw.Draw(img)
-    d.rectangle((40, 120, 300, 470), fill=(210, 205, 195))
-    d.text((340, 130), "REPUBLIC OF INDIA - SAMPLE PASSPORT (NOT VALID)", fill=(30, 30, 30))
-    d.text((40, 520), l1, fill=(0, 0, 0))
-    d.text((40, 560), l2, fill=(0, 0, 0))
+    small, mid, big, mrz = _font(22), _font(30), _font(34), _font(40)
+    d.text((60, 40), "REPUBLIC OF INDIA", font=big, fill=(25, 40, 80))
+    d.text((60, 86), "SAMPLE - NOT A VALID PASSPORT", font=small, fill=(160, 40, 40))
+    d.rectangle((60, 150, 400, 590), fill=(205, 200, 190), outline=(150, 150, 150))
+    d.text((150, 360), "PHOTO", font=mid, fill=(120, 120, 120))
+    rows = [("Type", "P"), ("Country Code", m.issuing_country), ("Passport No.", m.passport_number),
+            ("Surname", m.surname), ("Given Name(s)", m.given_names), ("Nationality", "INDIAN"),
+            ("Sex", m.sex), ("Date of Birth", m.birth_date.strftime("%d/%m/%Y")),
+            ("Date of Expiry", m.expiry_date.strftime("%d/%m/%Y"))]
+    y = 150
+    for label, value in rows:
+        d.text((460, y), label, font=small, fill=(90, 90, 90))
+        d.text((460, y + 24), str(value), font=mid, fill=(10, 10, 10))
+        y += 66
+    # Machine-readable zone: each character in its own fixed-width cell, like OCR-B.
+    cell = (W - 120) / 44
+    for row, line in enumerate((l1, l2)):
+        for i, ch in enumerate(line):
+            d.text((60 + i * cell, 790 + row * 70), ch, font=mrz, fill=(0, 0, 0))
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()

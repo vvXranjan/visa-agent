@@ -95,3 +95,21 @@ def test_http_api_never_returns_500_on_odd_input():
     assert r.status_code == 200
     r = client.post("/upload", data={"user_id": "web-odd", "doc_id": "../../x"}, files={"file": ("a.png", b"\x89PNG", "image/png")})
     assert r.status_code < 500
+
+
+MRZ_ALPHABET = string.ascii_uppercase + string.digits + "<"
+
+
+@SETTINGS
+@given(st.text(alphabet=MRZ_ALPHABET + "|«‹?!.-/ abc", min_size=44, max_size=44),
+       st.text(alphabet=MRZ_ALPHABET + "|«‹?!.-/ abc", min_size=43, max_size=45))
+def test_strip_shaped_garbage_never_crashes(l1, l2):
+    """44-character lines with stray symbols (what a vision model or OCR may produce)."""
+    from visa_agent.collection.passport import parse_with_repair
+    from visa_agent.llm import vision
+    try:
+        parse_with_repair("P<IND" + l1[5:], l2, today=T)
+    except MRZError:
+        pass
+    v = vision.verify_passport({"is_passport": True, "mrz_line1": "P<IND" + l1[5:], "mrz_line2": l2}, today=T)
+    assert isinstance(v["verified"], bool)

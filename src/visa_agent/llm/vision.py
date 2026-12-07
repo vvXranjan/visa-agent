@@ -44,6 +44,9 @@ def _http(url: str, body: dict, headers: dict) -> dict:
         return json.loads(r.read())
 
 
+_failures: list[str] = []      # recent call errors, so the eval can tell "model wrong" from "model unreachable"
+
+
 def available() -> bool:
     return bool(os.environ.get("VISA_AGENT_VISION_URL") and os.environ.get("VISA_AGENT_VISION_MODEL"))
 
@@ -61,9 +64,18 @@ SYSTEM = (
 PROMPTS = {
     "passport": (
         "This should be the photo page of a passport. Return JSON with keys: "
-        '"is_passport" (true/false), "mrz_line1", "mrz_line2" (the two 44-character lines at the bottom, exactly as '
-        'printed, using < for fillers), "surname", "given_names", "passport_number", "date_of_birth" (YYYY-MM-DD), '
-        '"date_of_expiry" (YYYY-MM-DD), "date_of_issue" (YYYY-MM-DD), "place_of_issue".'
+        '"sex" (M or F, from the printed page); '
+        
+        '"is_passport" (true/false); "mrz_line1": the first line of the machine-readable zone at the bottom, which '
+        'you may stop after the last letter of the names (we add the trailing < fillers); "mrz_line2": the second '
+        'line, all 44 characters exactly as printed, with every < kept; then from the printed fields: "surname", '
+        '"given_names", "passport_number", "date_of_birth" (YYYY-MM-DD), "date_of_expiry" (YYYY-MM-DD), '
+        '"date_of_issue" (YYYY-MM-DD), "place_of_issue".'
+    ),
+    "strip": (
+        "This image is the bottom of a passport photo page: two lines of capital letters, digits and < signs. "
+        'Copy them character by character. Return JSON with keys "mrz_line1" and "mrz_line2". Line 2 has exactly '
+        "44 characters; keep every < sign. Line 1 may stop after the last letter of the names."
     ),
     "document": (
         "Say what this document is and whose it is. Return JSON with keys: "
@@ -81,6 +93,39 @@ DOC_TYPE_FOR = {
     "accommodation": {"hotel_booking", "invitation"}, "itinerary": {"flight_booking"}, "insurance": {"insurance"},
     "business_proof": {"business_registration"}, "sponsor_letter": {"invitation", "employer_letter", "other"},
 }
+
+
+def strip_crop(data: bytes) -> Optional[bytes]:
+    """The bottom quarter of the page, enlarged 2x: small models copy long digit strings far better zoomed in."""
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        w, h = img.size
+        crop = img.crop((0, int(h * 0.72), w, h))
+        crop = crop.resize((crop.width * 2, crop.height * 2))
+        buf = io.BytesIO()
+        crop.save(buf, "PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
+def read_passport(data: bytes, today=None, transport: Optional[Transport] = None) -> tuple[dict, dict]:
+    """Two passes: the whole page (printed fields and the strip), then the strip zoomed in.
+    Use whichever strip passes all check digits; both readings are checked the same way."""
+    out = read("passport", data, transport) or {}
+    v = verify_passport(out, today=today)
+    if v["verified"] or out.get("is_passport") is False:
+        return out, v
+    crop = strip_crop(data)
+    zoom = read("strip", crop, transport) if crop else None
+    if zoom and zoom.get("mrz_line2"):
+        out2 = {**out, "mrz_line1": zoom.get("mrz_line1") or out.get("mrz_line1"), "mrz_line2": zoom["mrz_line2"]}
+        v2 = verify_passport(out2, today=today)
+        if v2["verified"] or not v.get("mrz"):
+            v2["route"] = "zoomed strip"
+            return out2, v2
+    return out, v
 
 
 def _as_image(data: bytes) -> Optional[tuple[str, bytes]]:
@@ -132,7 +177,7 @@ def read(kind: str, data: bytes, transport: Optional[Transport] = None) -> Optio
     body = {
         "model": model_name() or "vision",
         "temperature": 0,
-        "max_tokens": 600,
+        "max_tokens": 500,
         "messages": [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": [
@@ -145,7 +190,19 @@ def read(kind: str, data: bytes, transport: Optional[Transport] = None) -> Optio
         resp = (transport or _http)(url, body, headers)
         text = resp["choices"][0]["message"]["content"]
     except Exception as e:   # server down, timeout, odd reply: the normal flow carries on without the model
-        log.warning("vision model call failed: %s", e)
+        hint = ""
+        detail = ""
+        if hasattr(e, "read"):                       # HTTP error: the server usually says why
+            try:
+                detail = " - " + e.read().decode(errors="replace")[:300]
+            except Exception:
+                detail = ""
+        if getattr(e, "code", None) == 404:
+            hint = f" (model '{model_name()}' not found on the server: for Ollama run `ollama pull {model_name()}`)"
+        elif isinstance(e, (ConnectionError, OSError)) and "refused" in str(e).lower():
+            hint = " (nothing is listening at VISA_AGENT_VISION_URL: is the model server running?)"
+        log.warning("vision model call failed: %s%s%s", e, detail, hint)
+        _failures.append(f"{e}{detail}")
         return None
     return _parse_json(text if isinstance(text, str) else json.dumps(text))
 
@@ -159,8 +216,23 @@ def verify_passport(out: dict, today=None) -> dict:
     problems: list[str] = []
     if not out or out.get("is_passport") is False:
         return {"verified": False, "mrz": None, "problems": ["not a passport photo page"]}
-    l1 = re.sub(r"\s", "", str(out.get("mrz_line1") or "")).upper()
-    l2 = re.sub(r"\s", "", str(out.get("mrz_line2") or "")).upper()
+    # Models sometimes write look-alikes: « or ‹ for <, | for a stroke. Fillers become <; anything else
+    # outside the strip's alphabet stays invalid so the check fails cleanly instead of guessing.
+    def _clean(x):
+        x = re.sub(r"\s", "", str(x or "")).upper().replace("«", "<").replace("‹", "<")
+        return re.sub(r"[^A-Z0-9<]", "?", x)
+    l1 = _clean(out.get("mrz_line1"))
+    l2 = _clean(out.get("mrz_line2"))
+    # Small models add words around the strip: pick out the part shaped like a TD3 line 2.
+    found = _LINE2.search(l2)
+    if found:
+        l2 = found.group(0)
+    # Line 1 carries no check digits; the model may stop it early, so complete it.
+    if l1.startswith("P") and len(l1) < 44:
+        l1 = mrz_line(l1)
+    if not l1.startswith("P") and out.get("surname"):
+        given = re.sub(r"[^A-Z ]", "", str(out.get("given_names") or "").upper()).strip().replace(" ", "<")
+        l1 = mrz_line(f"P<IND{re.sub(r'[^A-Z]', '', str(out['surname']).upper())}<<{given}")
     if len(l1) < 30 or len(l2) < 30:
         return {"verified": False, "mrz": None, "problems": ["machine-readable lines not read"]}
     try:
@@ -180,8 +252,22 @@ def verify_passport(out: dict, today=None) -> dict:
         problems.append("printed expiry date differs from the strip")
     if out.get("surname") and not same(out["surname"], mrz.surname):
         problems.append("printed surname differs from the strip")
-    return {"verified": not problems, "mrz": (mrz_line(l1), mrz_line(l2)), "problems": problems,
+    return {"verified": not problems, "mrz": (mrz_line(l1), _line2_from(mrz) if mrz.valid else mrz_line(l2)), "problems": problems,
             "issue_date": out.get("date_of_issue"), "place_of_issue": out.get("place_of_issue")}
+
+
+_LINE2 = re.compile(r"[A-Z0-9<]{9}[0-9][A-Z<]{3}[0-9]{6}[0-9][MFX<][0-9]{6}[0-9][A-Z0-9<]{14}[0-9<][0-9]")
+
+
+def _line2_from(m) -> str:
+    """Line 2 rebuilt from a verified parse (after any repair), so what we store is the corrected strip."""
+    from ..collection.mrz import check_digit
+    n9 = m.passport_number.ljust(9, "<")
+    pn = m.personal_number.ljust(14, "<")[:14]
+    body = (n9 + check_digit(n9) + m.nationality.ljust(3, "<")[:3] + m.birth_date.strftime("%y%m%d") + check_digit(m.birth_date.strftime("%y%m%d"))
+            + (m.sex or "<") + m.expiry_date.strftime("%y%m%d") + check_digit(m.expiry_date.strftime("%y%m%d"))
+            + pn + (check_digit(pn) if pn.strip("<") else "<"))
+    return body + check_digit(body[0:10] + body[13:20] + body[21:43])
 
 
 def mrz_line(s: str) -> str:

@@ -45,8 +45,53 @@
     ]
   },
   "vision": {
-    "passed": 0,
-    "total": 0,
-    "failed": []
+    "passed": 9,
+    "total": 20,
+    "failed": [
+      {
+        "case": "vision-passport-0-verified",
+        "detail": "machine-readable lines not read"
+      },
+      {
+        "case": "vision-passport-1-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip"
+      },
+      {
+        "case": "vision-passport-2-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip; printed surname differs from the strip"
+      },
+      {
+        "case": "vision-passport-3-verified",
+        "detail": "check digits failed; printed passport number differs from the strip; printed date of birth differs from the strip; printed expiry date differs from the strip"
+      },
+      {
+        "case": "vision-passport-4-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip; printed surname differs from the strip"
+      },
+      {
+        "case": "vision-passport-5-read",
+        "detail": "number read as K909514"
+      },
+      {
+        "case": "vision-passport-5-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip"
+      },
+      {
+        "case": "vision-passport-6-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip; printed surname differs from the strip"
+      },
+      {
+        "case": "vision-passport-7-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip"
+      },
+      {
+        "case": "vision-passport-8-verified",
+        "detail": "check digits failed; printed date of birth differs from the strip; printed expiry date differs from the strip; printed surname differs from the strip"
+      },
+      {
+        "case": "vision-passport-9-verified",
+        "detail": "check digits failed"
+      }
+    ]
   }
 }

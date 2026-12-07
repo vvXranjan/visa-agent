@@ -51,10 +51,12 @@ def test_verified_passport_reading_is_used(model):
 
 def test_one_misread_character_in_the_strip_is_caught_by_check_digits(model):
     bad2 = L2[:2] + ("9" if L2[2] != "9" else "8") + L2[3:]              # model misreads one digit of the number
+    # Nothing printed to cross-check against: the strip alone fails its check digit, so it's rejected.
     model["reply"] = {**GOOD, "mrz_line2": bad2}
     r = passport.check_passport(image=b"\x89PNG" + samples.photo_png()[4:], today=T)
     assert r.status == DocStatus.WARN
     assert "didn't agree" in r.messages[0] or "check digits" in r.messages[0]
+
 
 
 def test_printed_page_must_agree_with_the_strip(model):
@@ -105,3 +107,60 @@ def test_collection_uses_the_model_for_other_documents(model, brain, tmp_path):
     items = {i["id"]: i for i in s.collection["items"]}
     assert items["passport"]["fields"]["read_by"].startswith("vision:")
     assert items["salary_slips"]["status"] == "warn" and "hotel booking" in items["salary_slips"]["messages"][0]
+
+
+def test_small_model_quirks_are_tolerated_but_still_verified():
+    # Line 1 stopped early, line 2 wrapped in extra words: both are cleaned up, then check digits decide.
+    out = {**GOOD, "mrz_line1": "P<INDSHARMA<<RAHUL<KUMAR", "mrz_line2": f"Line 2: {L2} (end)"}
+    v = vision.verify_passport(out, today=T)
+    assert v["verified"] and v["mrz"][0] == L1
+    # No line 1 at all: rebuilt from the printed names (line 1 has no check digits; line 2 still must pass).
+    v = vision.verify_passport({**GOOD, "mrz_line1": None}, today=T)
+    assert v["verified"]
+    bad = L2[:5] + ("3" if L2[5] != "3" else "4") + L2[6:]
+    assert not vision.verify_passport({**GOOD, "mrz_line1": None, "mrz_line2": bad, "passport_number": None}, today=T)["verified"]
+
+
+def test_zoomed_second_pass_rescues_a_misread_strip(model):
+    """First answer garbles line 2; the zoomed second pass copies it right. Check digits decide both."""
+    bad2 = L2[:2] + ("9" if L2[2] != "9" else "8") + L2[3:]
+    answers = [{**GOOD, "mrz_line2": bad2}, {"mrz_line1": L1, "mrz_line2": L2}]
+    model["reply"] = None
+
+    def fake(url, body, headers):
+        model["sent"].append(body)
+        return {"choices": [{"message": {"content": json.dumps(answers[len(model["sent"]) - 1])}}]}
+    vision._http = fake
+    out, v = vision.read_passport(samples.passport_png(L1, L2), today=T)
+    assert v["verified"] and v["route"] == "zoomed strip" and len(model["sent"]) == 2
+    assert "bottom of a passport" in model["sent"][1]["messages"][1]["content"][0]["text"]
+
+
+def test_wrong_value_is_never_accepted_under_heavy_noise():
+    """3,000 random misreadings of the strip and the printed page: anything accepted must be exactly right."""
+    import random
+    rng = random.Random(3)
+    key = lambda s: (s[0:10], s[13:20], s[21:28])    # noqa: E731
+    accepted = 0
+    for _ in range(3000):
+        g = list(L2)
+        for _ in range(rng.choice([1, 1, 2, 3])):
+            i = rng.randrange(0, len(g) - 1)
+            op = rng.choice(["sub", "del", "ins"])
+            if op == "sub":
+                g[i] = rng.choice("0123456789<")
+            elif op == "del" and len(g) > 40:
+                del g[i]
+            else:
+                g.insert(i, rng.choice("0123456789"))
+        out = {**GOOD, "mrz_line2": "".join(g)}
+        if rng.random() < 0.3:
+            out["date_of_birth"] = "1992-03-1" + rng.choice("0123456789")
+        if rng.random() < 0.3:
+            out["passport_number"] = "Z12345" + rng.choice("0123456789") + "7"
+        v = vision.verify_passport(out, today=T)
+        if v["verified"]:
+            accepted += 1
+            assert key(v["mrz"][1]) == key(L2)
+    assert accepted > 100           # many single slips are still repaired safely
+

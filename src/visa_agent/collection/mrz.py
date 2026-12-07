@@ -21,7 +21,7 @@ def _char_value(c: str) -> int:
         return 0
     if "A" <= c <= "Z":
         return ord(c) - ord("A") + 10
-    raise ValueError(f"invalid MRZ character {c!r}")
+    raise MRZError(f"invalid MRZ character {c!r}")
 
 
 def check_digit(field: str) -> str:
@@ -30,7 +30,7 @@ def check_digit(field: str) -> str:
 
 
 def clean_line(line: str) -> str:
-    return line.strip().upper().replace(" ", "").replace("«", "<")
+    return line.strip().upper().replace(" ", "").replace("«", "<").replace("‹", "<")
 
 
 def _parse_date(yymmdd: str, *, future: bool, today: Optional[date] = None) -> date:
@@ -75,6 +75,9 @@ def parse_td3(line1: str, line2: str, today: Optional[date] = None) -> MRZResult
         raise MRZError(f"TD3 lines must be 44 characters (got {len(l1)} and {len(l2)})")
     if l1[0] != "P":
         raise MRZError("not a passport MRZ (line 1 must start with 'P')")
+    bad = sorted({c for c in l1 + l2 if not (c.isdigit() or c == "<" or "A" <= c <= "Z")})
+    if bad:
+        raise MRZError(f"characters that can't be on a passport strip: {''.join(bad)!r}")
 
     names = l1[5:].split("<<", 1)
     surname = names[0].replace("<", " ").strip()

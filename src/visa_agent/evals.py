@@ -34,6 +34,7 @@ class Suite:
     checks: list[tuple[str, bool, str]] = field(default_factory=list)   # (case, passed, detail)
     seconds: float = 0.0
     note: str = ""
+    raw: list = field(default_factory=list)
 
     def add(self, case: str, ok: bool, detail: str = "") -> None:
         self.checks.append((case, bool(ok), detail))
@@ -213,19 +214,33 @@ def run_vision(today: date, n: int = 10, seed: int = 5, reader: Optional[Callabl
         return suite
     rng = random.Random(seed)
     t0 = time.perf_counter()
+    vision._failures.clear()
+    raw: list[dict] = []
     for i in range(n):
         num = rng.choice("ABCDEFGHJKLMNPRSTUVWZ") + "".join(rng.choice("0123456789") for _ in range(7))
         dob = date(rng.randint(1955, 2012), rng.randint(1, 12), rng.randint(1, 28))
         exp = today + timedelta(days=rng.randint(300, 3500))
         l1, l2 = samples.mrz_lines("SHARMA", "RAHUL KUMAR", num, dob, exp)
         img = samples.passport_png(l1, l2)
-        out = (reader or (lambda d: vision.read("passport", d)))(img) or {}
-        v = vision.verify_passport(out, today=today)
+        if reader is None:
+            out, v = vision.read_passport(img, today=today)
+        else:
+            out = reader(img) or {}
+            v = vision.verify_passport(out, today=today)
+        raw.append({"truth": {"line1": l1, "line2": l2, "number": num, "dob": dob.isoformat(), "expiry": exp.isoformat()},
+                    "model": out, "verified": v["verified"], "route": v.get("route", "strip"), "problems": v["problems"]})
         suite.add(f"vision-passport-{i}-read", (out.get("passport_number") or "").replace(" ", "") == num,
                   f"number read as {out.get('passport_number')}")
         suite.add(f"vision-passport-{i}-verified", v["verified"], "; ".join(v["problems"]) or "verified by check digits")
     suite.seconds = time.perf_counter() - t0
-    suite.note = f"Model: {vision.model_name() or 'custom reader'}. Synthetic passport pages; real scans will be harder."
+    by_route = sum(1 for r in raw if r["verified"] and r["route"] == "zoomed strip")
+    suite.note = (f"Model: {vision.model_name() or 'custom reader'}. Synthetic passport pages; real scans will be harder. "
+                  f"Verified only after zooming in on the strip: {by_route}. Raw answers: evals/vision_samples.json")
+    suite.raw = raw
+    if reader is None and len(vision._failures) >= n:
+        # Every call failed: that is a setup problem, not a score.
+        suite.checks.clear()
+        suite.note = f"Not scored: every call to the model failed ({vision._failures[-1][:80]}). Check the server and the model name."
     return suite
 
 

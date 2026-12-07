@@ -8,3 +8,4 @@ data/cases/
 data/
 .env
 .hypothesis/
+evals/vision_samples.json
