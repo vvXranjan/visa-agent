@@ -164,3 +164,27 @@ def test_wrong_value_is_never_accepted_under_heavy_noise():
             assert key(v["mrz"][1]) == key(L2)
     assert accepted > 100           # many single slips are still repaired safely
 
+
+
+def test_real_small_model_answers_regression():
+    """Saved answers from gemma3:4b (Ollama, on a MacBook Air) for 10 synthetic passport pages.
+    The model writes 1ND for IND, the wrong number of < fillers, garbled name separators and
+    dd/mm/yyyy dates. The clean-up must verify most of them, and every verified reading must be
+    exactly right."""
+    import pathlib
+    rows = json.loads((pathlib.Path(__file__).parent / "data" / "gemma3_4b_passport_answers.json").read_text())
+    verified = 0
+    for r in rows:
+        v = vision.verify_passport(r["model"], today=T)
+        if v["verified"]:
+            verified += 1
+            assert v["mrz"] == (r["truth"]["line1"], r["truth"]["line2"])
+    assert verified >= 6
+
+
+def test_position_aware_cleanup():
+    from visa_agent.collection.mrz import normalize_line1, normalize_line2
+    assert normalize_line2("F6212997<11ND6303013M2710246<0") == "F6212997<1IND6303013M2710246<<<<<<<<<<<<<<<0"
+    assert normalize_line2("Z1234567<1IND92O3158M31O11O4" + "<" * 30 + "8") == L2      # O for 0 in dates
+    assert normalize_line1("P<1NDSHARMA<<RAHUL<KUMAR") == L1
+    assert normalize_line2("too short") == "too short"

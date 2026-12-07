@@ -78,8 +78,18 @@ def _well_formed(l2: str) -> bool:
 
 def parse_with_repair(l1: str, l2_raw: str, today: Optional[date] = None):
     """Return the first parse whose check digits all pass; else the plain parse (or raise)."""
+    from .mrz import normalize_line1, normalize_line2
     first_error: Optional[Exception] = None
     plain = None
+    # Try the position-aware clean-up first (I->1 in dates, 1->I in IND, filler count), then the raw text.
+    fixed1, fixed2 = normalize_line1(l1), normalize_line2(l2_raw)
+    if (fixed1, fixed2) != (l1, l2_raw):
+        try:
+            r = parse_td3(fixed1, fixed2, today=today)
+            if r.valid and _well_formed(fixed2):
+                return r
+        except MRZError:
+            pass
     for cand in _variants(l2_raw):
         try:
             r = parse_td3(l1, cand, today=today)

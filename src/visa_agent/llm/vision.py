@@ -243,17 +243,51 @@ def verify_passport(out: dict, today=None) -> dict:
         problems.append("check digits failed")
     # The printed (visual) zone must agree with the strip: a mismatch means a misread or an edited page.
     def same(a, b):
-        return a is None or b is None or str(a).strip().upper().replace(" ", "") == str(b).strip().upper().replace(" ", "")
+        if a is None or b is None:
+            return True
+        da, db = _as_date(a), _as_date(b)
+        if da and db:
+            return da == db
+        return str(a).strip().upper().replace(" ", "") == str(b).strip().upper().replace(" ", "")
     if not same(out.get("passport_number"), mrz.passport_number):
         problems.append("printed passport number differs from the strip")
     if not same(out.get("date_of_birth"), mrz.birth_date.isoformat()):
         problems.append("printed date of birth differs from the strip")
     if not same(out.get("date_of_expiry"), mrz.expiry_date.isoformat()):
         problems.append("printed expiry date differs from the strip")
-    if out.get("surname") and not same(out["surname"], mrz.surname):
+    printed_surname = re.sub(r"[^A-Z]", "", str(out.get("surname") or "").upper())
+    strip_names = re.sub(r"[^A-Z]", "", l1[5:])
+    if printed_surname and printed_surname not in strip_names:
         problems.append("printed surname differs from the strip")
+    elif printed_surname and not same(out["surname"], mrz.surname):
+        # The strip's name line has no check digits and small models garble its separators
+        # (SHARMA<K<RAHUL). The printed surname is on the strip, so use the printed names.
+        given = re.sub(r"[^A-Z ]", "", str(out.get("given_names") or "").upper()).split()
+        l1 = mrz_line(f"P<IND{printed_surname}<<{'<'.join(given)}")
+        try:
+            renamed = parse_with_repair(l1, l2, today=today)
+        except MRZError:
+            renamed = None
+        if renamed is not None and renamed.valid:
+            mrz = renamed
+        else:
+            problems.append("check digits failed")
+    if not mrz.valid and "check digits failed" not in problems:
+        problems.append("check digits failed")
     return {"verified": not problems, "mrz": (mrz_line(l1), _line2_from(mrz) if mrz.valid else mrz_line(l2)), "problems": problems,
             "issue_date": out.get("date_of_issue"), "place_of_issue": out.get("place_of_issue")}
+
+
+def _as_date(x):
+    """Printed dates come as 2012-03-04, 04/03/2012, 04-03-2012 or 04 MAR 2012 (day first, as in India)."""
+    from datetime import datetime
+    s = str(x).strip().upper()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y", "%d%b%Y"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
 
 
 _LINE2 = re.compile(r"[A-Z0-9<]{9}[0-9][A-Z<]{3}[0-9]{6}[0-9][MFX<][0-9]{6}[0-9][A-Z0-9<]{14}[0-9<][0-9]")

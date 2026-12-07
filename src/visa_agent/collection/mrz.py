@@ -6,6 +6,8 @@ often confuses 0/O and 1/I; `clean_line` fixes the safe cases.
 """
 from __future__ import annotations
 
+import re
+
 from datetime import date
 from typing import Optional
 
@@ -117,3 +119,38 @@ def parse_td3(line1: str, line2: str, today: Optional[date] = None) -> MRZResult
         )
     except ValueError as e:
         raise MRZError(f"bad date in MRZ: {e}") from e
+
+
+# ---------- position-aware clean-up (what passport scanners do) ----------
+# Letters and digits that OCR (and vision models) confuse. In a field that can only hold digits a
+# letter is mapped to its look-alike digit, and the other way round. Check digits still decide.
+_TO_DIGIT = str.maketrans({"O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "B": "8", "G": "6", "T": "7"})
+_TO_LETTER = str.maketrans({"0": "O", "1": "I", "2": "Z", "5": "S", "8": "B", "6": "G", "7": "T"})
+_LINE2_SHAPE = re.compile(r"^(.{9})(.)(.{3})(.{6})(.)(.)(.{6})(.)(.*)(.)$")
+
+
+def normalize_line1(line: str) -> str:
+    """Line 1 holds only letters and <: digits become their look-alike letters; length padded to 44."""
+    s = re.sub(r"[^A-Z0-9<]", "", clean_line(line))
+    if not s.startswith("P"):
+        return line
+    return (s[:2] + s[2:].translate(_TO_LETTER) + "<" * 44)[:44]
+
+
+def normalize_line2(line: str) -> str:
+    """Rebuild line 2 field by field: digits-only fields get digits, the nationality gets letters,
+    and an empty optional-data field gets exactly its 14 fillers and filler check digit, however
+    many < were written. Returns the input unchanged when it doesn't have line 2's shape."""
+    s = re.sub(r"[^A-Z0-9<]", "", clean_line(line))
+    m = _LINE2_SHAPE.match(s)
+    if not m or len(s) < 30:
+        return line
+    num, cd1, nat, dob, cd2, sex, exp, cd3, opt, final = m.groups()
+    digits = lambda x: x.translate(_TO_DIGIT)      # noqa: E731
+    if opt.strip("<") == "":
+        opt = "<" * 15                               # 14 fillers + filler check digit
+    elif len(opt) != 15:
+        return line                                  # personal data of the wrong length: don't guess
+    out = (num + digits(cd1) + nat.translate(_TO_LETTER) + digits(dob) + digits(cd2) + sex
+           + digits(exp) + digits(cd3) + opt + digits(final))
+    return out if len(out) == 44 else line
