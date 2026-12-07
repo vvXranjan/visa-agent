@@ -6,10 +6,9 @@ and to WhatsApp for WhatsApp customers.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Callable, Optional
 
-from ..appointments.board import wants
 from .customer import needs_appointment
 
 IDLE_DAYS = 2           # customer silent this long while we wait on them

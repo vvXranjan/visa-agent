@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: visa_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      VISA_AGENT_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/visa_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" ruff pip-audit hypothesis
+      - name: Lint
+        run: ruff check src tests app.py --select E,F,W,B --ignore E501,E701,E702,E731,B008,B905
+      - name: Tests (including Postgres and property-based fuzzing)
+        run: pytest -q
+      - name: Evaluation gate (safety suites must stay at 100%)
+        run: visa-agent eval --min-score 100
+      - name: Known vulnerabilities in dependencies
+        run: pip-audit --skip-editable
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: evals/REPORT.md

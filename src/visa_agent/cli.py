@@ -52,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     tk = sub.add_parser("tick", help="send due reminders (run hourly or daily)")
     tk.add_argument("--today", help="pretend today is this date (YYYY-MM-DD), for testing")
     pg = sub.add_parser("purge", help="delete data of closed cases older than N days (DPDP)")
+    ev = sub.add_parser("eval", help="score the agent on golden trips and synthetic documents; writes evals/REPORT.md")
+    ev.add_argument("--min-score", type=float, default=0.0, help="exit 1 if any safety suite scores below this (0-100)")
     pg.add_argument("--days", type=int, default=30)
     args = p.parse_args(argv)
 
@@ -84,6 +86,21 @@ def main(argv: list[str] | None = None) -> int:
         n = reminders.run(DiscoveryChat(brain), today=today, send=whatsapp.send_text)
         print(f"Sent {n} reminder(s).")
         return 0
+
+    if args.cmd == "eval":
+        from pathlib import Path as _P
+        from . import evals
+        root = _P.cwd()
+        suites = evals.run_all(brain, root)
+        (root / "evals").mkdir(exist_ok=True)
+        (root / "evals" / "REPORT.md").write_text(evals.report(suites))
+        (root / "evals" / "results.json").write_text(evals.to_json(suites))
+        for s in suites:
+            score = f"{100 * s.passed / s.total:5.1f}%" if s.total else "  n/a "
+            print(f"{s.name:12} {s.passed:4}/{s.total:<4} {score}  {s.note[:70]}")
+        print("Report: evals/REPORT.md")
+        safety = [s for s in suites if s.name in ("discovery", "documents", "language") and s.total]
+        return 1 if any(100 * s.passed / s.total < args.min_score for s in safety) else 0
 
     if args.cmd == "purge":
         from .journey.retention import purge

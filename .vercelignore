@@ -1,0 +1,9 @@
+# Never upload local data (it holds the development key and test cases) or secrets.
+data/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+tests/

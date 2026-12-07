@@ -15,7 +15,7 @@ import yaml
 
 from ..models import (
     Authorisation, Corridor, DiscoveryResult, Flag, ReviewStatus, Severity,
-    Timeline, TripRequest, Verdict, VisaOption,
+    SourceRef, Timeline, TripRequest, Verdict, VisaOption,
 )
 from ..rules_brain import conditions
 from ..rules_brain.loader import SCHENGEN, RulesBrain, default_rules_dir
@@ -162,6 +162,8 @@ class DiscoveryEngine:
                 fees=self._fees_for(option, req), timeline=timeline, checklist=checklist,
                 rule_version=f"{corridor.id}@{corridor.version}", rule_status=corridor.status,
                 notes=notes,
+                sources=sorted((SourceRef(url=x.url, title=x.title, official=x.official, checked_on=x.checked_on)
+                                for x in corridor.sources), key=lambda r: not r.official),
             ))
 
         if main:

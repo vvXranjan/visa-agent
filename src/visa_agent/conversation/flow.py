@@ -194,6 +194,41 @@ class SqliteSessionStore:
                 self.save(sess)
 
 
+class PostgresSessionStore(SqliteSessionStore):
+    """Sessions in Postgres (Vercel + Neon). Same encrypted blob per customer."""
+
+    def __init__(self, fernet=None):
+        self.fernet = fernet
+
+    def get(self, user_id: str) -> Session:
+        from ..db import Postgres
+        row = Postgres.execute("SELECT blob FROM sessions WHERE user_id = %s", (user_id,)).fetchone()
+        return self._dec(row[0]) if row else Session(user_id=user_id)
+
+    def save(self, s: Session) -> None:
+        from datetime import datetime, timezone
+        from ..db import Postgres
+        s.updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        state = s.collection["case"]["state"] if s.collection else s.step
+        Postgres.execute("INSERT INTO sessions(user_id, blob, state, updated_at) VALUES (%s, %s, %s, %s) "
+                         "ON CONFLICT(user_id) DO UPDATE SET blob = excluded.blob, state = excluded.state, updated_at = excluded.updated_at",
+                         (s.user_id, self._enc(s), state, s.updated_at))
+
+    def delete(self, user_id: str) -> None:
+        from ..db import Postgres
+        Postgres.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
+
+    def all(self) -> list[Session]:
+        from ..db import Postgres
+        out = []
+        for (blob,) in Postgres.execute("SELECT blob FROM sessions ORDER BY updated_at DESC").fetchall():
+            try:
+                out.append(self._dec(blob))
+            except Exception:
+                continue
+        return out
+
+
 # ---------- steps ----------
 
 PURPOSES = [
@@ -398,11 +433,14 @@ SELF_CONTAINED = {"need_nights", "which_countries", "age_mismatch"}
 class DiscoveryChat:
     def __init__(self, brain: RulesBrain, store: Optional[SessionStore] = None, doc_store=None):
         from ..collection.agent import CollectionAgent
-        from ..collection.store import DocumentStore
+        from ..collection.store import make_document_store
+        from ..db import use_postgres
         self.engine = DiscoveryEngine(brain)
-        doc_store = doc_store or DocumentStore()
+        doc_store = doc_store or make_document_store()
         if store is None:
-            if os.environ.get("VISA_AGENT_SESSION_DIR"):
+            if use_postgres() and not os.environ.get("VISA_AGENT_SESSION_DIR"):
+                store = PostgresSessionStore(fernet=doc_store.fernet)
+            elif os.environ.get("VISA_AGENT_SESSION_DIR"):
                 store = SessionStore(fernet=doc_store.fernet)       # legacy: one file per customer
             else:
                 store = SqliteSessionStore(doc_store.root / "visa_agent.db", fernet=doc_store.fernet)

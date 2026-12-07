@@ -5,7 +5,6 @@ updates); customers tell us their city and the date they booked.
 """
 from __future__ import annotations
 
-import re
 from datetime import date, datetime, timezone
 from typing import Callable, Optional
 
@@ -133,7 +132,7 @@ def set_status(s, status: str, expert: str, note: str = "", reference: str = "",
     try:
         case.move(State(status), f"human:{expert.strip()}", note=" ".join(x for x in [reference.strip(), note.strip()] if x))
     except TransitionError as e:
-        raise JourneyError(str(e))
+        raise JourneyError(str(e)) from None
     c["case"] = case.model_dump(mode="json")
     if reference.strip():
         c["reference"] = reference.strip()

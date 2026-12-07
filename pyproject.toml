@@ -10,14 +10,17 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn>=0.27",
     "Pillow>=10.0",
-    "pypdf>=4.0",
+    "pypdf>=6.21.4",
     "cryptography>=42.0",
     "python-multipart>=0.0.9",
     "reportlab>=4.0",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "pypdfium2>=4.30",           # renders PDF pages for the vision model
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "httpx>=0.27"]
+dev = ["pytest>=8.0", "httpx>=0.27", "hypothesis>=6.100"]
 # OCR for passport photos. On a Mac, ocrmac uses Apple Vision (no extra install).
 ocr-mac = ["ocrmac>=1.0"]
 ocr-tesseract = ["pytesseract>=0.3"]   # also needs: brew install tesseract

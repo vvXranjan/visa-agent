@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visa Agent · Expert desk</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/fonts.css">
 <style>
   :root {
     --navy: #1b2a4a; --navy-2: #24385f; --gold: #c9a44c; --paper: #eef2f5; --sheet: #fff;
@@ -20,6 +18,7 @@
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
+  .demo-tag { background: var(--gold); color: var(--navy); font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; }
   /* login */
   .login { min-height: 100vh; display: grid; place-items: center; background: var(--navy); }
   .login form { background: var(--sheet); border-radius: 16px; padding: 28px; width: min(380px, 92vw); }
@@ -288,7 +287,7 @@
       const dest = c.destinations.map((d) => NAMES[d] || d).join(" + ");
       const meta = `${c.docs_in}/${c.docs_total} docs in, ${c.docs_approved} approved${c.issues ? `, ${c.issues} flagged` : ""}. Leaves ${fmt(c.depart)}`;
       return `<button class="row${current && current.user_id === c.user_id ? " on" : ""}" data-u="${esc(c.user_id)}" type="button">
-        <span class="who">${esc(dest)}</span><span class="state ${esc(c.state)}">${esc(STATE[c.state] || c.state)}</span>
+        <span class="who">${c.demo ? `<span class="demo-tag">DEMO</span> ` : ""}${esc(dest)}</span><span class="state ${esc(c.state)}">${esc(STATE[c.state] || c.state)}</span>
         <span class="meta">${esc(c.user_id)}. ${esc(meta)}</span></button>`;
     }).join("");
     $("list").querySelectorAll(".row").forEach((b) => b.onclick = () => openCase(b.dataset.u));
@@ -436,7 +435,23 @@
     else preview = `<img src="${url}" alt="${esc(i.label)} uploaded by the customer">`;
 
     let h = `<div class="panel"><h3>${esc(i.label)}</h3><div class="preview">${preview}</div>`;
-    const fields = Object.entries(i.fields || {});
+    const fields = Object.entries(i.fields || {}).filter(([k]) => k !== "analysis");
+    const an = (i.fields || {}).analysis;
+    if (an && an.read) {
+      const inr = (n) => "Rs " + Math.round(n).toLocaleString("en-IN");
+      h += `<div class="read"><h3 style="margin-top:6px">Statement analysis</h3><table>
+        <tr><td>Transactions read</td><td>${an.transactions} over ${an.period_days} days${an.lines_not_read ? ` (${an.lines_not_read} lines not read)` : ""}</td></tr>
+        <tr><td>Average daily balance</td><td>${inr(an.average_daily_balance_inr)}</td></tr>
+        <tr><td>Lowest balance</td><td>${inr(an.minimum_balance_inr)}</td></tr>
+        <tr><td>Closing balance</td><td>${inr(an.closing_balance_inr)}</td></tr>
+        <tr><td>Salary credits</td><td>${an.salary_credits.map((x) => `${esc(x.date)}: ${inr(x.amount_inr)}`).join("<br>") || "none seen"}</td></tr>
+        <tr><td>Large recent deposits</td><td>${an.large_recent_credits.map((x) => `${esc(x.date)}: ${inr(x.amount_inr)} <small>${esc(x.description)}</small>`).join("<br>") || "none"}</td></tr>
+        <tr><td>Returned or bounced</td><td>${an.bounced_or_returned.map((x) => `${esc(x.date)} <small>${esc(x.description)}</small>`).join("<br>") || "none"}</td></tr>
+        </table></div>`;
+    }
+    const cc = (current.consistency || []).filter((f) => f.severity !== "ok" || i.id === "passport" || i.id === "bank_statement");
+    if (cc.length && ["passport", "bank_statement"].includes(i.id)) h += `<div class="read"><h3 style="margin-top:6px">Across documents</h3><ul class="agent-says">${cc.map((f) =>
+      `<li><b>${f.severity === "warn" ? "Check" : f.severity === "ok" ? "Matches" : "Note"}:</b> ${esc(f.message)} <small>${esc(Object.entries(f.compared || {}).map(([k, v]) => k + " = " + v).join("; "))}</small></li>`).join("")}</ul></div>`;
     if (fields.length) h += `<div class="read"><h3 style="margin-top:6px">What the agent read</h3><table>${fields.map(([k, val]) =>
       `<tr><td>${esc(LABEL[k] || k)}</td><td>${esc(typeof val === "number" ? val.toLocaleString("en-IN") : val)}</td></tr>`).join("")}</table></div>`;
     if (i.messages && i.messages.length && !i.prepared_by_us) h += `<div class="read"><h3 style="margin-top:6px">What the agent told the customer</h3><ul class="agent-says">${i.messages.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>`;

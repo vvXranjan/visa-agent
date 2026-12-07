@@ -9,10 +9,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
-import os
 import secrets
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Callable, Optional
 
 from ..collection.checks import DocStatus
@@ -30,7 +28,8 @@ class ReviewError(ValueError):
 
 def expert_token() -> str:
     """VISA_AGENT_EXPERT_TOKEN, or a development token saved in data/expert.token."""
-    env = os.environ.get("VISA_AGENT_EXPERT_TOKEN")
+    from ..db import require_secret
+    env = require_secret("VISA_AGENT_EXPERT_TOKEN", "It is the access code for the expert desk.")
     if env:
         return env
     path = default_data_dir() / "expert.token"
@@ -79,6 +78,7 @@ def case_summary(s) -> dict:
         "docs_approved": sum(1 for i in items if (i.get("expert") or {}).get("decision") == "approved"),
         "issues": sum(1 for i in items if i["status"] in (DocStatus.WARN.value, DocStatus.PROBLEM.value)),
         "updated_at": s.updated_at,
+        "demo": s.user_id.startswith("demo-"),
     }
 
 
@@ -99,6 +99,7 @@ def case_detail(s) -> dict:
         "reference": s.collection.get("reference"),
         "next_statuses": NEXT_STATUSES.get(s.collection["case"]["state"], []),
         "needs_appointment": needs_appointment(s),
+        "consistency": s.collection.get("consistency", []),
     })
     return out
 

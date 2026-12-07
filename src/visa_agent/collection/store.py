@@ -23,15 +23,32 @@ log = logging.getLogger("visa_agent.store")
 
 def default_data_dir() -> Path:
     env = os.environ.get("VISA_AGENT_DATA_DIR")
-    return Path(env) if env else Path(__file__).resolve().parents[3] / "data"
+    if env:
+        return Path(env)
+    from ..db import on_serverless
+    if on_serverless():                      # the only writable place on Vercel; never used for real data
+        return Path("/tmp/visa-agent")
+    return Path(__file__).resolve().parents[3] / "data"
+
+
+def make_document_store(root: Optional[Path] = None, key: Optional[bytes] = None) -> "DocumentStore":
+    """Postgres when DATABASE_URL is set (Vercel), else encrypted files on disk."""
+    from ..db import use_postgres
+    if root is None and use_postgres():
+        return PostgresDocumentStore(key=key)
+    return DocumentStore(root, key)
 
 
 class DocumentStore:
     def __init__(self, root: Optional[Path] = None, key: Optional[bytes] = None):
         self.root = root or default_data_dir()
         self.root.mkdir(parents=True, exist_ok=True)
-        key = key or os.environ.get("VISA_AGENT_DATA_KEY", "").encode() or self._dev_key()
-        self.fernet = Fernet(key)
+        self.fernet = Fernet(key or self._key())
+
+    def _key(self) -> bytes:
+        from ..db import require_secret
+        env = require_secret("VISA_AGENT_DATA_KEY", "It encrypts every document and session.")
+        return env.encode() if env else self._dev_key()
 
     def _dev_key(self) -> bytes:
         path = self.root / "dev.key"
@@ -70,3 +87,35 @@ class DocumentStore:
                 n += 1
             folder.rmdir()
         return n
+
+
+class PostgresDocumentStore(DocumentStore):
+    """Same interface, files kept (encrypted) in the `documents` table.
+
+    A pilot keeps a few hundred MB at most, which suits Postgres. For more, swap
+    in object storage behind the same three methods.
+    """
+
+    def __init__(self, key: Optional[bytes] = None):
+        self.root = default_data_dir()
+        self.fernet = Fernet(key or self._key())
+
+    def put(self, case_id: str, doc_id: str, filename: str, data: bytes) -> dict:
+        from ..db import Postgres
+        ext = Path(filename).suffix.lower()[:6]
+        rel = f"cases/{self._safe(case_id)}/{self._safe(doc_id)}{self._safe(ext) and ext}.enc"
+        Postgres.execute("INSERT INTO documents(path, case_id, blob) VALUES (%s, %s, %s) "
+                         "ON CONFLICT(path) DO UPDATE SET blob = excluded.blob, created_at = now()",
+                         (rel, self._safe(case_id), self.fernet.encrypt(data)))
+        return {"path": rel, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "filename": Path(filename).name}
+
+    def get(self, relative_path: str) -> bytes:
+        from ..db import Postgres
+        row = Postgres.execute("SELECT blob FROM documents WHERE path = %s", (relative_path,)).fetchone()
+        if not row:
+            raise FileNotFoundError(relative_path)
+        return self.fernet.decrypt(bytes(row[0]))
+
+    def delete_case(self, case_id: str) -> int:
+        from ..db import Postgres
+        return Postgres.execute("DELETE FROM documents WHERE case_id = %s", (self._safe(case_id),)).rowcount

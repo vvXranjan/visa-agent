@@ -1,0 +1,113 @@
+# Golden trips. Expectations come from the visa rules as a visa expert states them
+# (EU Visa Code, gov.uk, ICP UAE, etc.), written before running the engine.
+# today is fixed so results do not drift. Each check is scored separately.
+today: 2026-12-07
+
+defaults:
+  passport: {nationality: IN, issued: 2019-03-10, expires: 2031-03-09}
+  depart: 2027-02-10
+  return: 2027-02-18
+  purpose: tourism
+  employment: salaried
+  age: 34
+
+cases:
+  - id: schengen-first-france
+    why: One Schengen country, first visa. Apply to France, 90 EUR adult fee.
+    trip: {stops: [[FR, 8]]}
+    expect: {apply_to: {SCHENGEN: FR}, kind: {SCHENGEN: embassy_visa}, fee: {SCHENGEN: "90 EUR"}, flags_include: [first_schengen]}
+
+  - id: schengen-main-destination
+    why: Visa Code art. 5 - apply to the country of the longest stay.
+    trip: {stops: [[FR, 3], [IT, 6]], return: 2027-02-19}
+    expect: {apply_to: {SCHENGEN: IT}}
+
+  - id: schengen-equal-stays-first-entry
+    why: Equal stays - apply to the country of first entry.
+    trip: {stops: [[FR, 4], [IT, 4]]}
+    expect: {apply_to: {SCHENGEN: FR}}
+
+  - id: schengen-over-90-days
+    why: Short-stay visa allows at most 90 days in any 180.
+    trip: {stops: [[DE, 95]], return: 2027-05-16}
+    expect: {verdict: no_go, flags_include: [schengen_90]}
+
+  - id: schengen-passport-too-short
+    why: Passport must be valid 3 months after leaving the Schengen area.
+    trip: {passport: {nationality: IN, issued: 2017-04-01, expires: 2027-03-30}, stops: [[FR, 8]]}
+    expect: {verdict: no_go, flags_include: [passport_validity]}
+
+  - id: schengen-passport-older-than-10-years
+    why: Passport must have been issued within the last 10 years.
+    trip: {passport: {nationality: IN, issued: 2016-01-05, expires: 2031-01-04}, stops: [[FR, 8]]}
+    expect: {flags_include: [passport_too_old]}
+
+  - id: schengen-cascade
+    why: Two Schengen visas lawfully used in 3 years - cascade multi-entry for Indians.
+    trip: {stops: [[NL, 8]], prior_schengen_visas: [{issued: 2024-05-01, validity_days: 30}, {issued: 2025-06-01, validity_days: 30}]}
+    expect: {flags_include: [cascade_eligible], flags_exclude: [first_schengen]}
+
+  - id: schengen-too-early
+    why: Applications open at most 6 months before travel.
+    trip: {stops: [[FR, 8]], depart: 2027-08-20, return: 2027-08-28}
+    expect: {flags_include: [too_early]}
+
+  - id: schengen-too-late
+    why: 15 days processing plus an appointment wait cannot fit in 9 days.
+    trip: {stops: [[FR, 5]], depart: 2026-12-16, return: 2026-12-21}
+    expect: {verdict: no_go, flags_include: [too_late]}
+
+  - id: schengen-child-fee
+    why: Children aged 6 to 11 pay 45 EUR.
+    trip: {stops: [[FR, 8]], age: 8, employment: student}
+    expect: {fee: {SCHENGEN: "45 EUR"}}
+
+  - id: uae-no-qualifying-visa
+    why: Indians without a qualifying visa need a pre-arranged UAE visa.
+    trip: {stops: [[AE, 5]], depart: 2027-01-20, return: 2027-01-25}
+    expect: {kind: {AE: e_visa}}
+
+  - id: uae-with-us-visa
+    why: A valid US visa qualifies an Indian for visa on arrival.
+    trip: {stops: [[AE, 5]], depart: 2027-01-20, return: 2027-01-25, held_documents: [{issuer: US, expires: 2029-01-01}]}
+    expect: {kind: {AE: visa_on_arrival}}
+
+  - id: nepal-no-visa
+    why: Indians need no visa for Nepal.
+    trip: {stops: [[NP, 6]], depart: 2027-01-20, return: 2027-01-26}
+    expect: {kind: {NP: visa_free}, verdict: go}
+
+  - id: bhutan-no-visa
+    why: Indians need an entry permit, not a visa, for Bhutan.
+    trip: {stops: [[BT, 5]], depart: 2027-01-20, return: 2027-01-25}
+    expect: {kind: {BT: visa_free}}
+
+  - id: uk-visitor
+    why: UK Standard Visitor visa, 135 GBP from April 2026.
+    trip: {stops: [[GB, 8]]}
+    expect: {kind: {GB: embassy_visa}, fee: {GB: "135 GBP"}}
+
+  - id: us-wait-too-long
+    why: Delhi B1/B2 interview waits are far longer than 2 months.
+    trip: {stops: [[US, 10]], return: 2027-02-20}
+    expect: {flags_include: [no_slot_before_departure]}
+
+  - id: vietnam-evisa-fee-not-guessed
+    why: Vietnam e-visa. Sources disagree on the fee, so no fee may be quoted until an expert confirms it.
+    trip: {stops: [[VN, 7]], depart: 2027-01-20, return: 2027-01-27}
+    expect: {kind: {VN: e_visa}, no_fee_quoted: [VN]}
+
+  - id: past-refusal-goes-to-expert
+    why: Any past refusal must be reviewed by a person.
+    trip: {stops: [[FR, 8]], past_refusal: true}
+    expect: {verdict: needs_expert, flags_include: [past_refusal]}
+
+  - id: unsupported-country
+    why: No rules for Thailand yet - a person takes over, nothing is guessed.
+    trip: {stops: [[TH, 6]], depart: 2027-01-20, return: 2027-01-26}
+    expect: {verdict: needs_expert}
+
+  - id: two-visas-one-trip
+    why: Dubai then Paris needs two separate authorisations.
+    trip: {stops: [[AE, 2], [FR, 6]]}
+    expect: {destinations: [AE, SCHENGEN]}   # any order

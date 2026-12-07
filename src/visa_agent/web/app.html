@@ -4,14 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My visa file · Visa Agent</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&family=Space+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/fonts.css">
 <style>
   :root {
     --navy: #1b2a4a; --navy-2: #24385f; --navy-3: #2e4675; --gold: #c9a44c; --gold-soft: #f3ecd8;
     --paper: #eef2f5; --sheet: #fff; --ink: #13203a; --muted: #5d6a7e; --rule: #d6dde6; --rule-2: #e7ecf1;
-    --go: #1e7f55; --go-soft: #e4efe9; --care: #a86a12; --care-soft: #fbf0dc; --stop: #c2362f; --stop-soft: #f9e4e2;
+    --go: #176b47; --go-soft: #e4efe9; --care: #94590b; --care-soft: #fbf0dc; --stop: #c2362f; --stop-soft: #f9e4e2;
     --serif: "Young Serif", Georgia, serif; --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Space Mono", ui-monospace, monospace;
     --side: 248px;
   }
@@ -40,7 +38,7 @@
   .tab.locked { color: #7d8aa3; }
   .side-pass { margin-top: auto; background: var(--navy-2); border-radius: 14px; padding: 14px; font-size: 13.5px; color: #c9d2e2; }
   .side-pass .route { font-family: var(--serif); color: #fff; font-size: 20px; margin: 2px 0 4px; word-break: break-word; }
-  .side-pass .mrz { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: #7d8aa3; margin-top: 10px; overflow: hidden; white-space: nowrap; }
+  .side-pass .mrz { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: #b4c0d4; margin-top: 10px; overflow: hidden; white-space: nowrap; }
   .side-links { display: flex; gap: 14px; padding: 14px 8px 0; font-size: 13.5px; }
   .side-links button { background: none; border: 0; color: #c9d2e2; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -141,7 +139,7 @@
   .ticket dl { margin: 0; padding: 14px 18px; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14.5px; }
   .ticket dt { color: var(--muted); }
   .ticket dd { margin: 0; text-align: right; font-weight: 600; }
-  .ticket .mrz { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.2px; color: #8a96a8; background: #f6f8fa; padding: 8px 18px; white-space: nowrap; overflow: hidden; }
+  .ticket .mrz { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.2px; color: #5d6a7e; background: #f6f8fa; padding: 8px 18px; white-space: nowrap; overflow: hidden; }
   .summary p { color: var(--muted); font-size: 13.5px; margin: 12px 4px; }
 
   .checking { display: grid; place-items: center; text-align: center; min-height: 360px; padding: 30px; }
@@ -208,12 +206,20 @@
   .visa summary::after { content: "Show"; font-weight: 500; font-size: 13.5px; color: var(--muted); }
   .visa details[open] summary::after { content: "Hide"; }
   .visa ul { margin: 10px 0 0; padding-left: 18px; font-size: 14.5px; color: var(--ink); display: grid; gap: 4px; }
+  .src ul { list-style: none; padding: 0; gap: 10px; }
+  .src li { display: grid; gap: 2px; }
+  .src li .badge { justify-self: start; }
+  .src a { color: var(--navy-2); font-weight: 600; text-underline-offset: 3px; }
+  .src small { color: var(--muted); }
+  .badge.official { background: var(--go-soft); color: var(--go); }
+  .badge.secondary { background: var(--rule-2); color: var(--muted); }
   .notes { display: grid; gap: 10px; margin-bottom: 18px; }
   .note { border-radius: 14px; padding: 13px 16px 13px 44px; position: relative; font-size: 15px; background: var(--sheet); }
   .note::before { position: absolute; left: 16px; top: 13px; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; }
   .note.warn { background: var(--care-soft); } .note.warn::before { content: "!"; background: var(--care); }
   .note.block { background: var(--stop-soft); } .note.block::before { content: "!"; background: var(--stop); }
   .note.info::before { content: "i"; background: var(--navy-3); }
+  .note.ok { background: var(--go-soft); } .note.ok::before { content: "✓"; background: var(--go); }
   .fine { color: var(--muted); font-size: 13.5px; }
 
   /* ---------- documents ---------- */
@@ -325,6 +331,10 @@
   .scrim { position: fixed; inset: 0; background: rgba(13,22,40,.45); z-index: 45; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .scrim.on { opacity: 1; pointer-events: auto; }
 
+  .demo-bar { max-width: 980px; margin: 0 auto 18px; background: var(--gold-soft); border: 1.5px solid var(--gold); border-radius: 14px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 14.5px; }
+  .demo-bar button { border: 1.5px solid var(--navy); background: var(--sheet); color: var(--navy); border-radius: 10px; padding: 6px 12px; font-weight: 700; white-space: nowrap; }
+  .sample-btn { border: 0; background: none; color: #6b5212; font-weight: 700; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+
   /* ---------- modal + toasts ---------- */
   .modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(13,22,40,.5); }
   .modal-box { background: var(--sheet); border-radius: 20px; max-width: 480px; width: 100%; padding: 26px; max-height: 90vh; overflow-y: auto; }
@@ -405,7 +415,7 @@
   <button class="hd-btn" type="button" data-open-chat><svg width="17" height="17"><use href="#i-chat"/></svg>Ask<span class="badge-n" id="topBadge" hidden></span></button>
 </header>
 
-<main id="main"><div class="view" id="view" aria-live="polite"></div></main>
+<main id="main"><div class="demo-bar" id="demoBar" hidden><span><b>Demo trip.</b> Sample documents, a made-up traveller. Nothing goes to a consulate, and it is deleted after a day.</span><button type="button" id="leaveDemo">Leave demo</button></div><div class="view" id="view" aria-live="polite"></div></main>
 
 <nav class="bar" id="barTabs" aria-label="Sections"></nav>
 
@@ -418,7 +428,7 @@
     <div><h2>Assistant</h2><small>Questions, Hindi, or anything the screens don't cover</small></div>
     <div class="sp"><button class="hd-btn" type="button" id="langBtn">हिंदी</button><button class="hd-btn" type="button" id="closeChat" aria-label="Close assistant">✕</button></div>
   </div>
-  <div class="log" id="log" aria-live="polite"></div>
+  <div class="log" id="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
   <div class="quick" id="quick"></div>
   <form class="compose" id="compose"><input id="say" autocomplete="off" placeholder="Type a message" aria-label="Message"><button type="submit" aria-label="Send"><svg width="20" height="20"><use href="#i-send"/></svg></button></form>
 </section>
@@ -454,12 +464,20 @@
   const CITY_LIST = ["Delhi", "Mumbai", "Bengaluru", "Chennai", "Kolkata", "Hyderabad", "Pune", "Ahmedabad", "Chandigarh", "Jaipur", "Kochi", "Goa"];
   const PRE = ["collecting", "docs_complete", "in_review"];
 
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 20) : Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12));
   const USER = (() => {
     let id = null;
     try { id = localStorage.getItem("va_user"); } catch (e) {}
-    if (!id) { id = "web-" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem("va_user", id); } catch (e) {} }
+    if (new URLSearchParams(location.search).get("demo") === "1") {
+      // Start a demo trip, and remember the customer's real file so "Leave demo" can bring it back.
+      try { if (id && !id.startsWith("demo-")) localStorage.setItem("va_user_real", id); } catch (e) {}
+      id = "demo-" + rid();
+      try { localStorage.setItem("va_user", id); } catch (e) {}
+    }
+    if (!id) { id = "web-" + rid(); try { localStorage.setItem("va_user", id); } catch (e) {} }
     return id;
   })();
+  const DEMO = USER.startsWith("demo-");
 
   // ---------------- state ----------------
   let S = null;                 // last server state
@@ -634,7 +652,8 @@
         }
       });
     } catch (e) {
-      W.error = "We can't reach the server right now. Check your connection and try again.";
+      W.error = e.message === "slow" ? "Too many tries in a minute. Wait a minute, then press Check my visa again."
+        : "We can't reach the server right now. Check your connection and try again.";
     } finally {
       running = false;
       render();
@@ -736,7 +755,7 @@
     if (W.expires) rows.push(["Passport to", fmt(W.expires)]);
     return `<aside class="summary"><div class="ticket"><div class="ticket-head"><small>YOUR TRIP</small><div class="route">${esc(route)}</div></div>
       <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") || `<dt>Nothing yet</dt><dd></dd>`}</dl>
-      <div class="mrz">${esc(mrzLine())}</div></div>
+      <div class="mrz" aria-hidden="true">${esc(mrzLine())}</div></div>
       <p>Your answers stay on this device until you press Check my visa.</p></aside>`;
   }
   const mrzLine = () => ("P<INDVISA<" + (W.stops.map((s) => s.code).join("<") || "PLANNING") + "<<" + (W.depart || "").replaceAll("-", "").slice(2)).padEnd(60, "<").slice(0, 60);
@@ -895,7 +914,7 @@
     const cc = a.destination === "SCHENGEN" ? "EU" : a.destination;
     if (a.kind === "visa_free") {
       return `<div class="visa"><div class="top"><span class="cc">${esc(cc)}</span><span class="badge visa_free">No visa</span></div><h3>${esc(name)}</h3><div class="type">No visa needed for Indian passports.</div>
-        ${a.checklist.length ? `<ul>${a.checklist.map((d) => `<li>Carry: ${esc(d.label)}</li>`).join("")}</ul>` : ""}</div>`;
+        ${a.checklist.length ? `<ul>${a.checklist.map((d) => `<li>Carry: ${esc(d.label)}</li>`).join("")}</ul>` : ""}${sourcesHTML(a)}</div>`;
     }
     const t = a.timeline || {};
     const rows = [];
@@ -906,7 +925,19 @@
     return `<div class="visa"><div class="top"><span class="cc">${esc(cc)}</span><span class="badge ${esc(a.kind)}">${esc(KIND[a.kind] || a.kind)}</span></div>
       <h3>${esc(name)}</h3><div class="type">${esc(a.option_name)}</div>
       <dl class="facts">${rows.map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>
-      ${a.checklist.length ? `<details><summary>Documents (${a.checklist.length})</summary><ul>${a.checklist.map((d) => `<li>${esc(d.label)}</li>`).join("")}</ul></details>` : ""}</div>`;
+      ${a.checklist.length ? `<details><summary>Documents (${a.checklist.length})</summary><ul>${a.checklist.map((d) => `<li>${esc(d.label)}</li>`).join("")}</ul></details>` : ""}
+      ${sourcesHTML(a)}</div>`;
+  }
+
+  // Where each rule comes from. Official = a government site or its visa centre.
+  function sourcesHTML(a) {
+    const src = a.sources || [];
+    if (!src.length) return "";
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
+    return `<details class="src"><summary>Sources (${src.length})</summary><ul>${src.map((x) =>
+      `<li><span class="badge ${x.official ? "official" : "secondary"}">${x.official ? "Official" : "News or guide"}</span>
+        <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || host(x.url))}</a> <small>${esc(host(x.url))}${x.checked_on ? ", checked " + esc(fmt(x.checked_on)) : ""}</small></li>`).join("")}</ul>
+      ${a.rule_status !== "approved" ? `<p class="fine" style="margin:8px 0 0">Draft rule: a visa expert still has to confirm it against the official pages.</p>` : ""}</details>`;
   }
 
   function bindPlan() {
@@ -939,7 +970,8 @@
     let h = `<div class="view-head"><div><h1>Your documents</h1><p>${esc(routeText())}</p></div></div>
       <div class="doc-hero"><div class="ring"><svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="var(--rule-2)" stroke-width="8"/><circle cx="43" cy="43" r="36" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><b>${done}/${mine.length}</b></div>
       <div><h2 style="margin:0">${done === mine.length ? "Everything's in" : `${mine.length - done} to go`}</h2><p>${esc(msg)}</p></div>
-      ${st === "more_info_requested" ? `<button class="btn primary" type="button" id="extraUp">${ico("up", 18)}Upload what they asked for</button>` : ""}</div>`;
+      ${st === "more_info_requested" ? `<button class="btn primary" type="button" id="extraUp">${ico("up", 18)}Upload what they asked for</button>`
+        : DEMO && st === "collecting" && done < mine.length ? `<button class="btn gold" type="button" id="fillAll">Fill all with samples</button>` : ""}</div>`;
     const card = (it) => {
       const cur = it.id === col.current && st === "collecting";
       const busy = uploading[it.id];
@@ -953,20 +985,51 @@
         <div class="head"><span class="ico">${ico(icon, 20)}</span><div><div class="lbl">${esc(it.label)}</div>${cur ? `<div class="drop-hint" style="color:var(--care);font-weight:600">Next up</div>` : ""}</div></div>
         ${note && !it.prepared_by_us ? `<div class="msg">${esc(firstPara(note))}</div>` : tip ? `<div class="msg">${esc(tip)}</div>` : it.prepared_by_us ? `<div class="msg">${it.later ? "You get this when you book or pay. Upload it then." : "We write this from your answers. You check and sign it."}</div>` : ""}
         <div class="foot"><span class="st ${esc(state)}">${esc(label)}</span>
-          ${busy ? `<span class="spin" aria-label="Uploading"></span>` : canUp && it.status !== "ok" ? `<span class="drop-hint">or drop a file</span><button class="up-btn${cur ? " solid" : ""}" type="button" data-up="${esc(it.id)}">${it.status === "pending" ? "Upload" : "Replace"}</button>` : canUp ? `<button class="linkish" type="button" data-up="${esc(it.id)}">Replace</button>` : ""}</div></div>`;
+          ${busy ? `<span class="spin" aria-label="Uploading"></span>` : canUp && it.status !== "ok" && DEMO ? `<button class="sample-btn" type="button" data-sample="${esc(it.id)}">Use a sample</button><button class="up-btn${cur ? " solid" : ""}" type="button" data-up="${esc(it.id)}">${it.status === "pending" ? "Upload" : "Replace"}</button>` : canUp && it.status !== "ok" ? `<span class="drop-hint">or drop a file</span><button class="up-btn${cur ? " solid" : ""}" type="button" data-up="${esc(it.id)}">${it.status === "pending" ? "Upload" : "Replace"}</button>` : canUp ? `<button class="linkish" type="button" data-up="${esc(it.id)}">Replace</button>` : ""}</div></div>`;
     };
     const isIn = (i) => ["ok", "received"].includes(i.status) || i.expert === "approved";
+    h += checksHTML(col);
     const need = mine.filter((i) => !isIn(i)), fine = mine.filter(isIn);
     if (need.length) h += `<div class="doc-group"><h2>From you</h2><span>${need.length} left</span></div><div class="docs">${need.map(card).join("")}</div>`;
     if (fine.length) h += `<div class="doc-group"><h2>Sent</h2><span>${fine.length}</span></div><div class="docs">${fine.map(card).join("")}</div>`;
     if (ours.length) h += `<div class="doc-group"><h2>We handle these</h2><span>Nothing to upload now</span></div><div class="docs">${ours.map(card).join("")}</div>`;
-    h += `<p class="fine" style="margin-top:18px">Photos or PDFs, up to 10 MB each. Files are encrypted before they are stored. Can't find something? Tell the assistant "skip" and send it later.</p>`;
+    h += `<p class="fine" style="margin-top:18px">Photos or PDFs, up to <span id="maxMb">${mb(MAX_UPLOAD)}</span> MB each. Big photos are shrunk on your phone first. Files are encrypted before they are stored. Can't find something? Tell the assistant "skip" and send it later.</p>`;
     return h;
+  }
+
+  // What we found by reading the documents together, and the money picture from the bank statement.
+  function checksHTML(col) {
+    const cc = col.consistency || [], m = col.money;
+    if (!cc.length && !m) return "";
+    const inr = (n) => "Rs " + Math.round(n).toLocaleString("en-IN");
+    let h = `<div class="grid2" style="margin-bottom:6px">`;
+    if (m) {
+      const low = m.suggested_minimum_inr && m.average_daily_balance_inr < m.suggested_minimum_inr;
+      h += `<div class="card"><h2>Your money, as an officer sees it</h2><dl class="facts">
+        <dt>Average balance</dt><dd>${inr(m.average_daily_balance_inr)}${low ? `<small>below the Rs ${Math.round(m.suggested_minimum_inr).toLocaleString("en-IN")} we suggest</small>` : ""}</dd>
+        <dt>Closing balance</dt><dd>${inr(m.closing_balance_inr)}</dd>
+        <dt>Lowest balance</dt><dd>${inr(m.minimum_balance_inr)}</dd>
+        <dt>Salary credits seen</dt><dd>${m.salary_credits}</dd>
+        <dt>Large recent deposits</dt><dd>${m.large_recent_credits ? `<span style="color:var(--care)">${m.large_recent_credits}</span>` : "None"}</dd></dl>
+        <p class="fine" style="margin-bottom:0">Officers look at the average and at where money came from, not only the last day.</p></div>`;
+    }
+    if (cc.length) {
+      h += `<div class="card"><h2>Do your documents agree?</h2><div class="notes" style="margin:10px 0 0">${cc.map((f) =>
+        `<div class="note ${f.severity === "warn" ? "warn" : f.severity === "ok" ? "ok" : "info"}">${esc(f.message)}</div>`).join("")}</div></div>`;
+    }
+    return h + `</div>`;
   }
 
   function bindDocs() {
     document.querySelectorAll("[data-up]").forEach((b) => b.onclick = () => pickFile(b.dataset.up));
     const ex = $("extraUp"); if (ex) ex.onclick = () => pickFile(null);
+    document.querySelectorAll("[data-sample]").forEach((b) => b.onclick = () => useSample(b.dataset.sample));
+    const fa = $("fillAll");
+    if (fa) fa.onclick = async () => {
+      fa.disabled = true;
+      const todo = S.collection.items.filter((i) => !i.prepared_by_us && !["ok", "received"].includes(i.status) && i.expert !== "approved").map((i) => i.id);
+      for (const id of todo) await useSample(id);
+    };
     document.querySelectorAll("[data-drop]").forEach((el) => {
       el.ondragover = (e) => { e.preventDefault(); el.classList.add("drag"); };
       el.ondragleave = () => el.classList.remove("drag");
@@ -974,12 +1037,50 @@
     });
   }
 
+  // Demo: fetch a clearly marked sample and send it through the normal upload, so every check runs for real.
+  async function useSample(id) {
+    try {
+      const r = await fetch(`/demo/sample/${encodeURIComponent(id)}?user_id=${encodeURIComponent(USER)}`);
+      if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob();
+      const name = (r.headers.get("content-disposition") || "").match(/filename="([^"]+)"/);
+      await upload(new File([blob], name ? name[1] : id, {type: blob.type}), id);
+      if (id === "passport") {
+        // No OCR on the demo server: type the passport strip, as a customer can.
+        const p = await (await fetch("/demo/passport-lines")).json();
+        await say(`${p.line1}\n${p.line2}`, "Typed the 2 passport lines", {silent: true});
+      }
+    } catch (e) { toastMsg("Couldn't load the sample. Try again."); }
+  }
+
   let pickFor = null;
   function pickFile(docId) { pickFor = docId; $("fileInput").click(); }
   $("fileInput").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) upload(f, pickFor); };
 
-  function upload(file, docId) {
-    if (file.size > 10 * 1024 * 1024) { toastMsg("That file is over 10 MB. Send a smaller photo or a PDF."); return; }
+  let MAX_UPLOAD = 10 * 1024 * 1024;
+  const mb = (n) => Math.floor(n / 1048576);
+
+  // Big phone photos are shrunk on the device before upload (long side 2400 px is
+  // plenty for the passport strip and the photo check). PDFs are sent as they are.
+  async function shrink(file) {
+    if (file.size <= MAX_UPLOAD * 0.9 || !/^image\/(jpeg|png|webp|heic)/.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      for (const q of [0.9, 0.8, 0.7]) {
+        const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+        if (blob && blob.size <= MAX_UPLOAD * 0.9) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {type: "image/jpeg"});
+      }
+    } catch (e) {}
+    return file;
+  }
+
+  async function upload(original, docId) {
+    const file = await shrink(original);
+    if (file.size > MAX_UPLOAD) { toastMsg(`That file is over ${mb(MAX_UPLOAD)} MB. Send a smaller photo, or a PDF with fewer pages.`); return; }
     const key = docId || "__extra";
     uploading[key] = true; render();
     return enqueue(async () => {
@@ -990,6 +1091,7 @@
       form.append("file", file);
       try {
         const r = await fetch("/upload", {method: "POST", body: form});
+        if (r.status === 413) { delete uploading[key]; toastMsg(`That file is too big. Keep it under ${mb(MAX_UPLOAD)} MB.`); render(); return; }
         if (!r.ok) throw new Error(r.status);
         const data = await r.json();
         delete uploading[key];
@@ -999,7 +1101,7 @@
         if (data.replies.length) toastMsg(it && it.status === "ok" ? `${it.label}: looks good.` : data.replies[0]);
       } catch (e) {
         delete uploading[key];
-        toastMsg("The upload didn't go through. Check the file is under 10 MB and try again.");
+        toastMsg(`The upload didn't go through. Check the file is under ${mb(MAX_UPLOAD)} MB and try again.`);
         render();
       }
     });
@@ -1106,7 +1208,7 @@
     const t = (S && S.trip) || {};
     const stops = t.stops || [];
     $("sidePass").innerHTML = stops.length
-      ? `<div>Your trip</div><div class="route">IN → ${stops.map(([c]) => esc(c)).join(" → ")}</div><div>${t.depart ? esc(fmt(t.depart, {day: "numeric", month: "short"})) + " to " + esc(fmt(t.return)) : ""}</div><div class="mrz">${esc(("P<INDVISA<" + stops.map(([c]) => c).join("<")).padEnd(40, "<"))}</div>`
+      ? `<div>Your trip</div><div class="route">IN → ${stops.map(([c]) => esc(c)).join(" → ")}</div><div>${t.depart ? esc(fmt(t.depart, {day: "numeric", month: "short"})) + " to " + esc(fmt(t.return)) : ""}</div><div class="mrz" aria-hidden="true">${esc(("P<INDVISA<" + stops.map(([c]) => c).join("<")).padEnd(40, "<"))}</div>`
       : `<div>No trip yet</div><div class="route">IN → ?</div><div>Answer a few questions to get your visa plan.</div>`;
   }
 
@@ -1226,6 +1328,7 @@
     t.innerHTML = `<span>${esc(short.length > 160 ? short.slice(0, 157) + "…" : short)}</span><button type="button" aria-label="Dismiss">✕</button>`;
     t.querySelector("button").onclick = () => t.remove();
     $("toasts").appendChild(t);
+    while ($("toasts").children.length > 3) $("toasts").firstElementChild.remove();   // never cover the page
     setTimeout(() => t.remove(), 6500);
   }
 
@@ -1233,6 +1336,7 @@
   async function boot() {
     resetWizard();
     try { countries = await (await fetch("/countries")).json(); } catch (e) {}
+    try { MAX_UPLOAD = (await (await fetch("/config")).json()).max_upload_bytes || MAX_UPLOAD; } catch (e) {}
     countries.forEach((c) => NAMES[c.code] = c.name);
     let data = null;
     try { data = await (await fetch("/updates?user_id=" + encodeURIComponent(USER))).json(); } catch (e) {}
@@ -1250,6 +1354,24 @@
       history.replaceState(null, "", "/app");
     } else if (S && S.trip && S.trip.stops && !S.result) {
       seedFromTrip(S.trip);
+    }
+    if (DEMO) {
+      $("demoBar").hidden = false;
+      $("leaveDemo").onclick = () => {
+        try { const real = localStorage.getItem("va_user_real"); real ? localStorage.setItem("va_user", real) : localStorage.removeItem("va_user"); localStorage.removeItem("va_user_real"); } catch (e) {}
+        location.href = "/app";
+      };
+      if (!(S && S.result)) {
+        try {
+          const p = await (await fetch("/demo/passport-lines")).json();
+          W.expires = p.expires; W.issued = isoOf(new Date(new Date(p.expires).setFullYear(new Date(p.expires).getFullYear() - 10)));
+        } catch (e) {}
+        if (!W.stops.length) { addStop("FR"); addStop("CH"); W.stops[0].nights = 5; W.stops[1].nights = 3; }
+        const a = new Date(); a.setDate(a.getDate() + 60); const b = new Date(a); b.setDate(a.getDate() + 8);
+        W.depart = isoOf(a); W.ret = isoOf(b); W.purpose = "1"; W.job = "1"; W.age = 34; W.schengen = 0; W.refusal = false; W.heldNone = true;
+        editing = true;
+      }
+      history.replaceState(null, "", "/app");
     }
     const h = location.hash.slice(1);
     if (["trip", "docs", "appt", "status"].includes(h)) view = h;

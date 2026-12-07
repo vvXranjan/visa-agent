@@ -13,11 +13,12 @@ from typing import Optional
 from ..conversation.parsers import parse_dates
 from .checks import CheckResult, DocStatus, names_match
 
-_AMOUNT = r"(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:Cr|CR|Dr|DR)?"
+# An overdrawn account shows "-12,000.00" or "12,000.00 Dr": both are negative.
+_AMOUNT = r"(?:INR|Rs\.?|₹)?\s*(-?\s?[\d,]+(?:\.\d{1,2})?)\s*(Cr|CR|Dr|DR)?\b"
 _BALANCE_PATTERNS = [
-    re.compile(r"closing\s+balance[^\d₹]{0,40}" + _AMOUNT, re.I),
-    re.compile(r"available\s+balance[^\d₹]{0,40}" + _AMOUNT, re.I),
-    re.compile(r"balance\s+as\s+(?:on|of)[^\d₹]{0,40}\d[\d/\-. a-z]*?\s+" + _AMOUNT, re.I),
+    re.compile(r"closing\s+balance[^\d₹\-]{0,40}" + _AMOUNT, re.I),
+    re.compile(r"available\s+balance[^\d₹\-]{0,40}" + _AMOUNT, re.I),
+    re.compile(r"balance\s+as\s+(?:on|of)[^\d₹\-]{0,40}\d[\d/\-. a-z]*?\s+" + _AMOUNT, re.I),
 ]
 _NAME_PATTERNS = [
     re.compile(r"(?:account\s+holder(?:'s)?\s+name|account\s+name|customer\s+name|name)\s*[:\-]\s*([A-Za-z .]{3,60})", re.I),
@@ -50,7 +51,8 @@ def parse_statement(text: str, today: date) -> dict:
     for pat in _BALANCE_PATTERNS:
         m = pat.search(text)
         if m:
-            out["closing_balance_inr"] = _money(m.group(1))
+            value = _money(m.group(1).replace(" ", ""))
+            out["closing_balance_inr"] = -abs(value) if (m.group(2) or "").lower() == "dr" else value
             break
     m = _PERIOD.search(text)
     if m:
@@ -62,7 +64,8 @@ def parse_statement(text: str, today: date) -> dict:
 
 def check_bank_statement(data: bytes, *, today: date, passport_name: Optional[str] = None,
                          trip_nights: int = 0, per_day_inr: Optional[float] = None,
-                         months_required: int = 3, max_age_days: int = 30) -> CheckResult:
+                         months_required: int = 3, max_age_days: int = 30,
+                         employment: Optional[str] = None) -> CheckResult:
     if not data[:5] == b"%PDF-":
         return CheckResult(status=DocStatus.RECEIVED, messages=[
             "Saved. For a faster check, send the bank statement as the PDF you download from net banking."])
@@ -93,6 +96,16 @@ def check_bank_statement(data: bytes, *, today: date, passport_name: Optional[st
     if holder and passport_name and not names_match(holder, passport_name):
         status = DocStatus.WARN
         msgs.append(f"The account name ({holder}) does not match the passport name. If this is a sponsor's account, add a sponsor letter.")
+
+    from .statement_analysis import analyse
+    analysis = analyse(text).summary(closing=info.get("closing_balance_inr"), employment=employment)
+    info["analysis"] = analysis
+    if info.get("closing_balance_inr") is None and analysis.get("read"):
+        info["closing_balance_inr"] = analysis["closing_balance_inr"]
+    for finding in analysis.get("findings", []):
+        if finding["severity"] == "warn":
+            status = DocStatus.WARN
+        msgs.append(finding["message"])
 
     bal = info.get("closing_balance_inr")
     if bal is None:

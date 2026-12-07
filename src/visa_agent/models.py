@@ -15,9 +15,36 @@ class ReviewStatus(str, Enum):
     APPROVED = "approved"    # checked against the official source by a named expert
 
 
+# Government and treaty bodies whose pages count as the official word on a rule.
+OFFICIAL_DOMAINS = (
+    ".gov", ".gov.in", ".nic.in", ".gov.uk", ".europa.eu", ".go.jp", ".gov.vn", ".gov.ae", ".ae.gov",
+    ".gov.np", ".gov.bt", ".gov.sg", ".go.th", ".gov.au", ".gc.ca", ".canada.ca", ".gov.my", ".go.id", ".gov.lk",
+    ".u.ae", ".state.gov", ".vfsglobal.com", ".tlscontact.com", ".bls.gov.in",
+)
+
+
+def is_official(url: str) -> bool:
+    from urllib.parse import urlparse
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == d.lstrip(".") or host.endswith(d) for d in OFFICIAL_DOMAINS)
+
+
 class Source(BaseModel):
     url: str
     title: str = ""
+    checked_on: Optional[date] = None
+
+    @property
+    def official(self) -> bool:
+        """Government (or its appointed visa centre). Everything else is a secondary source:
+        useful to notice a change, never enough on its own to approve a rule."""
+        return is_official(self.url)
+
+
+class SourceRef(BaseModel):
+    url: str
+    title: str
+    official: bool
     checked_on: Optional[date] = None
 
 
@@ -89,6 +116,8 @@ class Corridor(BaseModel):
             raise ValueError(f"corridor {self.id}: every corridor needs at least one source")
         if self.status == ReviewStatus.APPROVED and not self.approved_by:
             raise ValueError(f"corridor {self.id}: approved corridors need approved_by")
+        if self.status == ReviewStatus.APPROVED and not any(s.official for s in self.sources):
+            raise ValueError(f"corridor {self.id}: approved corridors need at least one official (government) source")
         ids = [o.id for o in self.options]
         if len(ids) != len(set(ids)):
             raise ValueError(f"corridor {self.id}: duplicate option ids")
@@ -197,6 +226,7 @@ class Authorisation(BaseModel):
     rule_version: str                # corridor id@version, stored on the case
     rule_status: ReviewStatus
     notes: list[str] = Field(default_factory=list)
+    sources: list[SourceRef] = Field(default_factory=list)   # official first
 
 
 class Verdict(str, Enum):

@@ -18,7 +18,17 @@ def purge(days: int = 30, chat=None, now: Optional[datetime] = None) -> int:
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(days=days)
     n = 0
+    demo_cutoff = now - timedelta(days=1)
     for s in chat.store.all():
+        if s.user_id.startswith("demo-"):
+            # Public demo trips hold only sample files; keep them a day, whatever their state.
+            seen = datetime.fromisoformat((s.updated_at or now.isoformat()).replace("Z", "+00:00"))
+            if seen.tzinfo is None:
+                seen = seen.replace(tzinfo=timezone.utc)
+            if seen < demo_cutoff:
+                chat.erase(s)
+                n += 1
+            continue
         if not s.collection or s.collection["case"]["state"] not in CLOSED:
             continue
         history = s.collection["case"]["history"]

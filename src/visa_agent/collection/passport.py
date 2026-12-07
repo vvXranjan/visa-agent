@@ -90,6 +90,21 @@ def parse_with_repair(l1: str, l2_raw: str, today: Optional[date] = None):
             plain = r
         if r.valid and _well_formed(cand):
             return r
+    # OCR dropped a real character (not a filler): try every character at every place, and accept
+    # only if exactly one result passes all five check digits. Two different valid answers = don't guess.
+    if len(l2_raw) == 43:
+        found = {}
+        for i in range(44):
+            for ch in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<":
+                cand = l2_raw[:i] + ch + l2_raw[i:]
+                try:
+                    r = parse_td3(l1, cand, today=today)
+                except MRZError:
+                    continue
+                if r.valid and _well_formed(cand):
+                    found[cand] = r
+        if len(found) == 1:
+            return next(iter(found.values()))
     if plain is not None:
         return plain
     raise first_error or MRZError("unreadable")
@@ -98,8 +113,21 @@ def parse_with_repair(l1: str, l2_raw: str, today: Optional[date] = None):
 def check_passport(*, text: Optional[str] = None, image: Optional[bytes] = None,
                    expected_name: Optional[str] = None, expected_expiry: Optional[str] = None,
                    needed_until: Optional[date] = None, today: Optional[date] = None) -> CheckResult:
+    read_by = "typed" if text is not None else "ocr"
+    vision_note: Optional[dict] = None
     if text is None and image is not None:
         text = ocr_image(image)
+        if text is None or not find_mrz_lines(text):
+            # No OCR here (e.g. on Vercel) or OCR missed the strip: ask the vision model, then verify it.
+            from ..llm import vision
+            if vision.available():
+                vision_note = vision.verify_passport(vision.read("passport", image) or {}, today=today)
+                if vision_note["mrz"] and vision_note["verified"]:
+                    text, read_by = "\n".join(vision_note["mrz"]), "vision:" + vision.model_name()
+                elif vision_note["mrz"]:
+                    return CheckResult(status=DocStatus.WARN, fields={"vision_problems": vision_note["problems"]}, messages=[
+                        "We read your passport but some details didn't agree with each other ("
+                        + "; ".join(vision_note["problems"]) + "). Send a sharper photo, or type the 2 lines at the bottom."])
         if text is None:
             return CheckResult(status=DocStatus.RECEIVED, messages=[
                 "Saved your passport. Our expert will read it. To speed things up, type the 2 lines of letters at the bottom of the photo page."])
@@ -115,8 +143,10 @@ def check_passport(*, text: Optional[str] = None, image: Optional[bytes] = None,
     fields = {
         "surname": mrz.surname, "given_names": mrz.given_names, "passport_number": mrz.passport_number,
         "nationality": mrz.nationality, "birth_date": mrz.birth_date.isoformat(),
-        "expiry_date": mrz.expiry_date.isoformat(), "sex": mrz.sex,
+        "expiry_date": mrz.expiry_date.isoformat(), "sex": mrz.sex, "read_by": read_by,
     }
+    if vision_note and vision_note.get("issue_date"):
+        fields["issue_date"] = vision_note["issue_date"]
     msgs: list[str] = []
     status = DocStatus.OK
     if not mrz.valid:

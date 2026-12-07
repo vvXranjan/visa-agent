@@ -4,7 +4,28 @@ An AI visa agent for Indian travellers. The customer gives 5 things. The agents 
 
 Research and roadmap: [Visa Agent — Research and Roadmap](https://claude.ai/artifact/Qn43EHTtbMUq69gxPRFpbo)
 
-## What is built (v0.8: Phases 1 and 2 complete, pilot-ready)
+## How it works
+
+```
+ customer (web app / WhatsApp, English or Hindi)
+      |  trip planner, document uploads
+      v
+ FastAPI  ──>  Rules Brain (YAML per country, sourced, versioned)  ──>  Discovery engine (deterministic)
+      |                                                                     visa, where to apply, fees, dates, risks
+      v
+ Collection agent ──> checks per document ──> cross-document checks ──> expert desk (a person approves)
+      |        passport: MRZ check digits        names, DOB, expiry            |
+      |        photo: size, background           agree everywhere              v
+      |        bank: transactions, parked funds                         submission pack, slots, tracking
+      v
+ optional open-source vision model (Ollama / vLLM): reads documents; code verifies every field it returns
+```
+
+Three rules hold everywhere: **models read, code decides, a person signs off.** No model output is used
+unless deterministic code has verified it (check digits, schema, cross-document agreement), no rule is
+used unless it cites a source, and no file is filed without a named expert's approval.
+
+## What is built (v1.0: Phases 1 and 2 complete, hosts on Vercel)
 
 | Part | Status | Where |
 | --- | --- | --- |
@@ -40,19 +61,65 @@ Research and roadmap: [Visa Agent — Research and Roadmap](https://claude.ai/ar
 | Status tracking: submitted, biometrics, more info requested (extra uploads), approved, refused, delivered, closed | Done | `journey/customer.py` |
 | Expert desk tabs: Cases (with pack editor + status), Slots, Rules | Done | `web/expert.html` |
 | Encrypted session storage (cases survive a restart) | Done | `conversation/flow.py` |
+| Vercel hosting: Postgres (Neon) for sessions, documents, slots and rules-watch; daily cron; Mumbai region; 4 MB uploads with on-device photo shrinking | Done | `db.py`, `app.py`, `vercel.json`, `DEPLOY.md` |
+| Bank statement analysis: every transaction read (credit/debit from running balance), average daily balance, salary credits, parked funds, bounced payments | Done | `collection/statement_analysis.py` |
+| Cross-document checks: bank name vs passport, passport DOB vs age given, expiry vs answers, nationality | Done | `collection/consistency.py` |
+| Open-source vision model reader (Ollama / vLLM / LM Studio, OpenAI-compatible): passports verified by check digits and printed-vs-strip agreement; wrong document or wrong person flagged | Done | `llm/vision.py` |
+| Sources on every visa plan, official vs news/guide; approved rules must cite a government source | Done | `models.py`, `web/app.html` |
+| Evaluation suites with a CI gate (`visa-agent eval`): golden trips, synthetic documents, real-world phrasing, vision | Done | `evals.py`, `evals/` |
+| Public demo with sample documents (fake traveller, deleted after a day) | Done | `samples.py`, `/app?demo=1` |
+| Hardening: property-based fuzzing, load test, accessibility (axe, WCAG AA), CSP, self-hosted fonts, dependency audit | Done | `tests/test_fuzz.py`, `scripts/load_test.py`, `.github/workflows/ci.yml` |
 
 ## Run it
+
+To host it, see [DEPLOY.md](DEPLOY.md) (Vercel + Neon, or Docker).
 
 ```bash
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
 
-pytest                                   # 140 tests
+pytest                                   # 190+ tests incl. fuzzing (4 need Postgres: see tests/test_postgres.py)
+visa-agent eval                          # accuracy report -> evals/REPORT.md
+python scripts/load_test.py --base http://127.0.0.1:8000 --users 50
 visa-agent chat                          # try the chat in your terminal
 visa-agent rules                         # list loaded rules
 visa-agent discover examples/trip-europe.json
 uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , customer app at /app , API docs at /docs
 ```
+
+## Evaluation
+
+`visa-agent eval` scores the agent and writes [evals/REPORT.md](evals/REPORT.md). CI fails if a safety suite drops below 100%.
+
+| Suite | Passed | Score | Time |
+| --- | --- | --- | --- |
+| discovery | 31/31 | 100.0% | 3 ms |
+| documents | 51/51 | 100.0% | 566 ms |
+| language | 17/17 | 100.0% | 1 ms |
+| ocr-repair | 4/10 | 40.0% | 0 ms |
+| vision | 0/0 | n/a | 0 ms |
+
+- **discovery**: 20 golden trips written from the rules before running the engine (main destination, 90/180, passport validity, cascade, child fees, UAE visa on arrival, US wait times, fees we must not guess).
+- **documents**: synthetic statements with parked funds, bounces, wrong names, old or short periods; passports with one misread or missing character. The bar is safety: a wrong value is never accepted.
+- **ocr-repair**: how often a missing character is fixed without asking the customer (nice to have; otherwise we ask for a sharper photo).
+- **vision**: runs only when a model is configured.
+
+## Reading documents with an open-source vision model
+
+Point the app at any OpenAI-compatible server. Passports never leave your machines.
+
+```bash
+ollama pull qwen2.5vl:7b
+export VISA_AGENT_VISION_URL=http://localhost:11434/v1
+export VISA_AGENT_VISION_MODEL=qwen2.5vl:7b
+visa-agent eval          # now includes the vision suite
+```
+
+The model transcribes; code verifies. A passport reading is used only if all five ICAO check digits pass and
+the printed name, number and dates agree with the machine-readable strip. For other documents the model says
+what the document is and whose it is; a hotel booking uploaded as a salary slip, or a slip in someone else's
+name, is flagged. Text inside a document is treated as data (tested with prompt-injection samples).
+Vercel cannot run the model itself: run it on your own GPU box and set the URL.
 
 ## Reading passport photos (OCR)
 
@@ -111,6 +178,9 @@ Without `WHATSAPP_TOKEN`, replies are only logged. Use `POST /chat` or `visa-age
 4. **Every case stores the rule versions it used** (`rule_version`, e.g. `in-schengen@1`).
 5. **No slot bots.** We watch and alert; the customer books with their own account and OTP.
 6. **A human signs off before filing.** The case state machine refuses `ready_to_file` from an agent.
+7. **Models read, code decides.** Vision and language model output is used only after deterministic checks pass.
+8. **Never guess a fee.** If sources disagree, the rule has no amount and the plan says so (see the Vietnam eval case).
+9. **Approved rules cite a government source.** A corridor cannot be approved with only news or blog sources.
 
 ## Adding a country
 

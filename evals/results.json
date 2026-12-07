@@ -1,0 +1,52 @@
+{
+  "discovery": {
+    "passed": 31,
+    "total": 31,
+    "failed": []
+  },
+  "documents": {
+    "passed": 51,
+    "total": 51,
+    "failed": []
+  },
+  "language": {
+    "passed": 17,
+    "total": 17,
+    "failed": []
+  },
+  "ocr-repair": {
+    "passed": 4,
+    "total": 10,
+    "failed": [
+      {
+        "case": "passport-dropped-char-0",
+        "detail": "customer asked for a sharper photo"
+      },
+      {
+        "case": "passport-dropped-char-1",
+        "detail": "customer asked for a sharper photo"
+      },
+      {
+        "case": "passport-dropped-char-2",
+        "detail": "customer asked for a sharper photo"
+      },
+      {
+        "case": "passport-dropped-char-3",
+        "detail": "customer asked for a sharper photo"
+      },
+      {
+        "case": "passport-dropped-char-6",
+        "detail": "customer asked for a sharper photo"
+      },
+      {
+        "case": "passport-dropped-char-9",
+        "detail": "customer asked for a sharper photo"
+      }
+    ]
+  },
+  "vision": {
+    "passed": 0,
+    "total": 0,
+    "failed": []
+  }
+}

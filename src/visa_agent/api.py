@@ -6,7 +6,7 @@ import logging
 
 from pathlib import Path
 
-from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Cookie, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -18,6 +18,8 @@ from .discovery.engine import DiscoveryEngine
 from .models import DiscoveryResult, TripRequest
 from .rules_brain.loader import get_brain
 
+log = logging.getLogger("visa_agent.api")
+
 app = FastAPI(title="Visa Agent", version="0.7.0")
 
 # ---------- security: headers + simple rate limits ----------
@@ -26,16 +28,35 @@ import time as _time  # noqa: E402
 from collections import defaultdict, deque  # noqa: E402
 
 _LIMITS = {"/chat": 60, "/upload": 20, "/expert/login": 10, "/webhook/whatsapp": 300}   # requests per minute per IP
+# Load tests and demos from one machine can raise them: VISA_AGENT_RATE_LIMIT_SCALE=20
+_LIMITS = {k: int(v * float(__import__("os").environ.get("VISA_AGENT_RATE_LIMIT_SCALE", "1"))) for k, v in _LIMITS.items()}
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
-_CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'none'")
+_CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'; form-action 'self'; object-src 'none'")
+
+
+def _client_ip(request) -> str:
+    """The visitor's IP for rate limits. Vercel sets x-real-ip itself. Behind another proxy the
+    *last* x-forwarded-for entry is the one our proxy added; the first one is whatever the client sent."""
+    from .db import on_serverless
+    real = request.headers.get("x-real-ip")
+    if real and on_serverless():                     # only Vercel's own header is trusted
+        return real.strip()
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[-1].strip()
+    return request.client.host if request.client else "?"
 
 
 @app.middleware("http")
 async def security(request, call_next):
     limit = _LIMITS.get(request.url.path)
     if limit:
-        ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
+        ip = _client_ip(request)
+        if len(_hits) > 20000:                       # forget idle visitors so memory stays flat
+            for k in [k for k, v in _hits.items() if not v or _time.monotonic() - v[-1] > 60]:
+                del _hits[k]
         q = _hits[(ip, request.url.path)]
         now = _time.monotonic()
         while q and now - q[0] > 60:
@@ -47,6 +68,9 @@ async def security(request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     if response.headers.get("content-type", "").startswith("text/html"):
         response.headers.setdefault("Content-Security-Policy", _CSP)
     return response
@@ -55,7 +79,20 @@ async def security(request, call_next):
 @app.get("/health")
 def health() -> dict:
     brain = get_brain()
-    return {"ok": True, "corridors": len(brain.corridors()), "strict": brain.strict}
+    from .db import backend_name
+    return {"ok": True, "corridors": len(brain.corridors()), "strict": brain.strict, "storage": backend_name()}
+
+
+def max_upload_bytes() -> int:
+    """Vercel refuses request bodies over 4.5 MB before they reach us, so stay under it there."""
+    from .db import on_serverless
+    return 4 * 1024 * 1024 if on_serverless() else 10 * 1024 * 1024
+
+
+@app.get("/config")
+def client_config() -> dict:
+    """Limits the web app needs before it sends anything."""
+    return {"max_upload_bytes": max_upload_bytes()}
 
 
 @app.get("/rules")
@@ -82,13 +119,12 @@ def mrz(body: MRZIn) -> MRZResult:
     try:
         return parse_td3(body.line1, body.line2)
     except MRZError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from None
 
 
 # ---------- chat ----------
 
 _chat: DiscoveryChat | None = None
-_seen_messages: set[str] = set()   # WhatsApp may resend a message; reply once
 
 
 def get_chat() -> DiscoveryChat:
@@ -105,10 +141,21 @@ class ChatIn(BaseModel):
 
 @app.post("/chat")
 def chat(body: ChatIn) -> dict:
-    from .conversation.flow import STEP_INDEX, STEPS
     bot = get_chat()
     replies = bot.handle(body.user_id, body.text)
     return _state(bot, body.user_id, replies)
+
+
+def _money_view(s) -> dict | None:
+    """What the bank statement shows, in the customer's terms (no transaction lines)."""
+    item = next((i for i in s.collection["items"] if i["id"] == "bank_statement"), None)
+    an = ((item or {}).get("fields") or {}).get("analysis") or {}
+    if not an.get("read"):
+        return None
+    keep = ("average_daily_balance_inr", "closing_balance_inr", "minimum_balance_inr", "period_days")
+    return {**{k: an[k] for k in keep}, "salary_credits": len(an["salary_credits"]),
+            "large_recent_credits": len(an["large_recent_credits"]),
+            "suggested_minimum_inr": (item.get("fields") or {}).get("suggested_minimum_inr")}
 
 
 def _state(bot, user_id: str, replies: list[str]) -> dict:
@@ -138,6 +185,8 @@ def _state(bot, user_id: str, replies: list[str]) -> dict:
             "items": [{**{k: i[k] for k in ("id", "label", "status", "messages")},
                        "prepared_by_us": bool(i.get("prepared_by_us")), "later": bool(i.get("later")),
                        "expert": (i.get("expert") or {}).get("decision")} for i in s.collection["items"]],
+            "consistency": [{k: f[k] for k in ("code", "severity", "message")} for f in s.collection.get("consistency", [])],
+            "money": _money_view(s),
         }
     from .expert.review import pop_outbox
     updates = pop_outbox(s) if s.outbox else []
@@ -169,13 +218,20 @@ def updates(user_id: str) -> dict:
 
 @app.post("/upload")
 async def upload(user_id: str = Form(...), file: UploadFile = File(...), doc_id: str | None = Form(None)) -> dict:
-    data = await file.read(10 * 1024 * 1024 + 1)
+    limit = max_upload_bytes()
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"That file is over {limit // (1024 * 1024)} MB. Send a smaller photo or a PDF.")
     bot = get_chat()
     replies = bot.handle_file(user_id, file.filename or "upload", data, doc_id)
     return _state(bot, user_id, replies)
 
 
 _WEB_DIR = Path(__file__).parent / "web"
+
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+app.mount("/static", StaticFiles(directory=_WEB_DIR / "static"), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -194,9 +250,13 @@ def classic_chat() -> str:
     return (_WEB_DIR / "index.html").read_text(encoding="utf-8")
 
 
+_PUBLIC_CACHE = {"Cache-Control": "public, max-age=300, s-maxage=3600"}
+
+
 @app.get("/countries")
-def countries() -> list[dict]:
+def countries(response: Response) -> list[dict]:
     """Every country the planner can search, and whether we have rules for it."""
+    response.headers.update(_PUBLIC_CACHE)
     from .conversation.parsers import COUNTRY_NAMES
     from .rules_brain.loader import SCHENGEN as SCHENGEN_SET
     brain = get_brain()
@@ -210,8 +270,9 @@ def countries() -> list[dict]:
 
 
 @app.get("/destinations")
-def destinations() -> list[dict]:
+def destinations(response: Response) -> list[dict]:
     """Summary cards for the landing page, straight from the rules."""
+    response.headers.update(_PUBLIC_CACHE)
     from .conversation.parsers import COUNTRY_NAMES
     cards = []
     for c in get_brain().corridors():
@@ -249,9 +310,9 @@ async def whatsapp_receive(request: Request) -> dict:
     payload = json.loads(raw or b"{}")
     sent = 0
     for msg in whatsapp.parse_webhook(payload):
-        if msg.message_id in _seen_messages:
+        from .db import first_time
+        if not first_time("wa:" + msg.message_id):   # WhatsApp may resend a message; reply once
             continue
-        _seen_messages.add(msg.message_id)
         if msg.kind in ("image", "document"):
             data = whatsapp.download_media(msg.media_id)
             if data is None:
@@ -358,7 +419,7 @@ def expert_doc_decision(user_id: str, doc_id: str, body: DocDecision) -> dict:
     try:
         review.decide_document(s, doc_id, body.decision, body.expert, body.note, notify=_notify(user_id))
     except review.ReviewError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from None
     bot.store.save(s)
     return review.case_detail(s)
 
@@ -375,7 +436,7 @@ def expert_approve(user_id: str, body: FileDecision) -> dict:
     try:
         review.approve_file(s, body.expert, body.note, notify=_notify(user_id))
     except review.ReviewError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from None
     bot.store.save(s)
     return review.case_detail(s)
 
@@ -457,7 +518,7 @@ def expert_status(user_id: str, body: StatusIn) -> dict:
     try:
         journey.set_status(s, body.status, body.expert, body.note, body.reference, notify=_notify(user_id))
     except journey.JourneyError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from None
     bot.store.save(s)
     return review.case_detail(s)
 
@@ -485,7 +546,7 @@ def expert_add_slot(body: SlotIn) -> dict:
     try:
         row = SlotBoard().add(body.country, body.city, body.date, body.expert, body.note)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from None
     told = journey.notify_slot(get_chat(), row, send=whatsapp.send_text)
     return {"slot": row, "customers_told": told}
 
@@ -517,3 +578,86 @@ def expert_rules_check() -> dict:
 def expert_overview() -> dict:
     from .analytics import overview
     return overview(get_chat().store.all(), get_brain())
+
+
+# ---------- scheduled jobs (Vercel Cron, or any scheduler) ----------
+
+def _cron_allowed(authorization: str | None) -> None:
+    import hmac
+    import os
+    secret = os.environ.get("CRON_SECRET", "")
+    if not secret or not authorization or not hmac.compare_digest(authorization, f"Bearer {secret}"):
+        raise HTTPException(401, "not allowed")
+
+
+def _job(name: str) -> dict:
+    if name == "tick":
+        from .journey import reminders
+        return {"reminders_sent": reminders.run(get_chat(), send=whatsapp.send_text)}
+    if name == "watch-rules":
+        from .rules_brain import watcher
+        report = watcher.run(get_brain())
+        return {"pages": len(report), "changed": sum(r["status"] == "changed" for r in report),
+                "errors": sum(r["status"] == "error" for r in report)}
+    if name == "purge":
+        import os
+        from .journey.retention import purge
+        return {"cases_deleted": purge(days=int(os.environ.get("VISA_AGENT_RETENTION_DAYS", "30")), chat=get_chat())}
+    raise HTTPException(404, "unknown job")
+
+
+@app.get("/cron/{name}")
+def cron(name: str, authorization: str | None = Header(None)) -> dict:
+    """Vercel Cron calls these with `Authorization: Bearer $CRON_SECRET`.
+    `daily` runs all three, for plans that allow one cron job a day."""
+    _cron_allowed(authorization)
+    if name != "daily":
+        return {name: _job(name)}
+    out = {}
+    for job in ("tick", "purge", "watch-rules"):
+        try:
+            out[job] = _job(job)
+        except Exception as e:   # one failing job must not stop the others
+            log.exception("cron job %s failed", job)
+            out[job] = {"error": str(e)[:200]}
+    return out
+
+
+# ---------- public demo: sample documents, no real passport needed ----------
+
+def _demo_on() -> bool:
+    import os
+    return os.environ.get("VISA_AGENT_DEMO", "1") != "0"
+
+
+@app.get("/demo/sample/{doc_id}")
+def demo_sample(doc_id: str, user_id: str = "") -> Response:
+    """A clearly marked sample file for one checklist item. Only for demo sessions."""
+    import re
+    if not _demo_on():
+        raise HTTPException(404, "Demo is off")
+    if not user_id.startswith("demo-") or not re.fullmatch(r"[a-z_0-9]{2,40}", doc_id):
+        raise HTTPException(400, "Samples are only for demo trips")
+    from . import samples
+    s = get_chat().store.get(user_id)
+    name, data, mime = samples.sample_for(doc_id, trip=s.data)
+    return Response(content=data, media_type=mime,
+                    headers={"Cache-Control": "no-store", "Content-Disposition": f'inline; filename="{name}"'})
+
+
+@app.get("/demo/passport-lines")
+def demo_passport_lines() -> dict:
+    """The machine-readable lines of the sample passport (what a customer would type)."""
+    from datetime import date as _d
+    from . import samples
+    if not _demo_on():
+        raise HTTPException(404, "Demo is off")
+    t = _d.today()
+    p = samples.SAMPLE_PERSON
+    l1, l2 = samples.mrz_lines(p["surname"], p["given"], p["number"], _d(1992, 3, 15), t.replace(year=t.year + 6))
+    return {"line1": l1, "line2": l2, "expires": t.replace(year=t.year + 6).isoformat()}
+
+
+@app.get("/demo/config")
+def demo_config() -> dict:
+    return {"enabled": _demo_on()}

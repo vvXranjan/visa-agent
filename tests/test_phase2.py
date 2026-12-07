@@ -1,4 +1,3 @@
-from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -134,7 +133,7 @@ def test_expert_pack_and_slots_api(tmp_path, monkeypatch):
     api._chat = None
     client = TestClient(api.app)
     chat = api.get_chat()
-    s = approved_case(chat, "web-p")
+    approved_case(chat, "web-p")
     client.post("/expert/login", json={"token": "k"})
     p = client.get("/expert/cases/web-p/pack").json()
     assert "Dear Sir or Madam" in p["letter"] and any(f["value"] == "TO FILL" for f in p["fields"])

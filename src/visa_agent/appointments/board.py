@@ -7,14 +7,12 @@ the date. This keeps us inside every portal's rules (see docs: hard lines).
 """
 from __future__ import annotations
 
-import json
 import secrets
 import threading
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from ..collection.store import default_data_dir
 
 CITIES = {
     "delhi": "Delhi", "new delhi": "Delhi", "mumbai": "Mumbai", "bombay": "Mumbai", "bengaluru": "Bengaluru",
@@ -37,15 +35,15 @@ def find_city(text: str) -> Optional[str]:
 
 class SlotBoard:
     def __init__(self, path: Optional[Path] = None):
-        self.path = path or (default_data_dir() / "slots.json")
+        from ..db import JsonDoc
+        self.doc = JsonDoc("slots", path)
         self._lock = threading.Lock()
 
     def _load(self) -> list[dict]:
-        return json.loads(self.path.read_text()) if self.path.exists() else []
+        return self.doc.load([])
 
     def _save(self, rows: list[dict]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(rows, indent=2))
+        self.doc.save(rows)
 
     def all(self, include_closed: bool = False, today: Optional[date] = None) -> list[dict]:
         today = today or date.today()

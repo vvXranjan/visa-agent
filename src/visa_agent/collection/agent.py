@@ -89,14 +89,16 @@ class CollectionAgent:
         if low in ("skip", "later") and cur:
             cur["skipped"] = True
             return self._next(s, prefix="OK, we'll come back to it.")
-        if cur and cur["id"] == "passport" and passport.find_mrz_lines(text):
+        pp = self._item(s, "passport")
+        if pp and (pp.get("expert") or {}).get("decision") != "approved" and passport.find_mrz_lines(text):
+            # Typed (or pasted) passport lines are accepted whenever the passport is still open, not only when it's next.
             res = passport.check_passport(text=text, **self._passport_args(s))
-            if not cur.get("file") and res.status != DocStatus.PROBLEM:
+            if not pp.get("file") and res.status != DocStatus.PROBLEM:
                 # The typed lines give us the data; the consulate still needs a copy of the page.
                 res.messages.append("We still need a photo or scan of the photo page for the consulate. Send it any time.")
                 if res.status == DocStatus.OK:
                     res.status = DocStatus.WARN
-            return self._apply(s, cur, res)
+            return self._apply(s, pp, res)
         if cur:
             return [f"Please upload: {cur['label']}. Use the upload button, or type SKIP to do it later."]
         return [self.summary(s)]
@@ -167,8 +169,27 @@ class CollectionAgent:
             dest = next((a["destination"] for a in (s.last_result or {}).get("authorisations", [])
                          if a["kind"] != "visa_free"), "default")
             return bank.check_bank_statement(data, today=s.now(), passport_name=name, trip_nights=nights,
-                                             per_day_inr=self.ops.funds_per_day(dest))
-        return CheckResult(status=DocStatus.RECEIVED, messages=["Saved. Our expert will check it."])
+                                             per_day_inr=self.ops.funds_per_day(dest), employment=s.data.get("employment"))
+        return self._read_with_model(s, doc_id, data)
+
+    def _read_with_model(self, s, doc_id: str, data: bytes) -> CheckResult:
+        """Other documents: if a vision model is configured, check it is the right document for the right person."""
+        from ..llm import vision
+        saved = CheckResult(status=DocStatus.RECEIVED, messages=["Saved. Our expert will check it."])
+        if not vision.available():
+            return saved
+        pp = (self._item(s, "passport") or {}).get("fields", {})
+        name = f"{pp.get('given_names', '')} {pp.get('surname', '')}".strip() or None
+        res = vision.verify_document(vision.read("document", data), doc_id, name)
+        if not res.get("read"):
+            return saved
+        fields = {"model_read": {k: res[k] for k in ("document_type", "person_name", "issuer", "summary")},
+                  "read_by": "vision:" + vision.model_name()}
+        if res["problems"]:
+            return CheckResult(status=DocStatus.WARN, fields=fields, messages=[
+                "Please check this file: it " + "; it ".join(res["problems"]) + ". If it's right, keep it and our expert will look."])
+        return CheckResult(status=DocStatus.RECEIVED, fields=fields, messages=[
+            f"Saved: {res['summary'] or 'looks like the right document'}. Our expert will check it."])
 
     def _apply(self, s, item: dict, res: CheckResult) -> list[str]:
         item["status"] = res.status.value
@@ -176,6 +197,8 @@ class CollectionAgent:
         item["fields"] = res.fields
         item["skipped"] = False
         item["expert"] = None          # a new file needs a new expert decision
+        from . import consistency
+        s.collection["consistency"] = consistency.check(s, s.now())
         head = f"*{item['label']}*: {STATUS_WORD[res.status]}"
         body = "\n".join(f"- {m}" for m in res.messages)
         reply = head + ("\n" + body if body else "")

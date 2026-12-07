@@ -29,6 +29,7 @@ options:
       - {id: accommodation, label: Hotel booking}
     notes:
       - "Rules changed in June 2026 and earlier in 2026. Some reports say eligible Indians must now apply online before travel. Expert to confirm current channel."
+      - "Reported July 2026 (Business Standard, citing ICP): a UK residence visa alone may no longer qualify, and a 60-day option may be added. Expert to confirm on icp.gov.ae before approving."
 
   - id: ae-voa-60
     kind: visa_on_arrival
@@ -67,6 +68,15 @@ options:
       - "Default route for Indians without a qualifying visa."
 
 sources:
+  - url: https://www.mofa.gov.ae/en/Missions/New-Delhi/Media-hub/News/19-2-2025-new-delhi
+    title: UAE Embassy New Delhi - visa on arrival expanded for Indian nationals (13 Feb 2025)
+    checked_on: 2026-12-07
+  - url: https://gdrfad.gov.ae/en/node/13973
+    title: GDRFA Dubai - visa on arrival for Indian citizens with US, UK or EU visas or residence
+    checked_on: 2026-12-07
+  - url: https://www.business-standard.com/immigration/uae-changes-visa-rules-for-indians-who-can-still-get-visa-on-arrival-126070100476_1.html
+    title: UAE changes visa rules for Indians (Jul 2026, reports ICP changes)
+    checked_on: 2026-12-07
   - url: https://www.esquireindia.co.in/lifestyle/travel/uae-visa-on-arrival-for-indian-travellers-2026-dubai-eligibility-costs-and-how-to-apply
     title: Dubai visa on arrival for Indians 2026
     checked_on: 2026-12-06
