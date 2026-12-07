@@ -65,7 +65,6 @@ PROMPTS = {
     "passport": (
         "This should be the photo page of a passport. Return JSON with keys: "
         '"sex" (M or F, from the printed page); '
-        
         '"is_passport" (true/false); "mrz_line1": the first line of the machine-readable zone at the bottom, which '
         'you may stop after the last letter of the names (we add the trailing < fillers); "mrz_line2": the second '
         'line, all 44 characters exactly as printed, with every < kept; then from the printed fields: "surname", '
@@ -270,7 +269,7 @@ def verify_passport(out: dict, today=None) -> dict:
             renamed = None
         if renamed is not None and renamed.valid:
             mrz = renamed
-        else:
+        elif "check digits failed" not in problems:
             problems.append("check digits failed")
     if not mrz.valid and "check digits failed" not in problems:
         problems.append("check digits failed")

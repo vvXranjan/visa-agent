@@ -20,14 +20,42 @@ from .rules_brain.loader import get_brain
 
 log = logging.getLogger("visa_agent.api")
 
-app = FastAPI(title="Visa Agent", version="0.7.0")
+from contextlib import asynccontextmanager  # noqa: E402
+
+from .mcp_server import http_app as _mcp_http_app, mcp as _mcp  # noqa: E402
+
+_mcp_app = _mcp_http_app()
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    # The MCP app is mounted as a sub-app, whose own lifespan never runs: start its session manager here.
+    async with _mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Visa Agent", version="1.0.0", lifespan=_lifespan)
+
+
+class _MCPEndpoint:
+    """Serve the MCP app at exactly /mcp (clients POST there; a redirect to /mcp/ would break some)."""
+
+    async def __call__(self, scope, receive, send):
+        await _mcp_app({**scope, "path": "/", "raw_path": b"/"}, receive, send)
+
+
+# Remote MCP endpoint (streamable HTTP, stateless JSON): https://<host>/mcp
+from starlette.routing import Route as _Route  # noqa: E402
+
+app.router.routes.append(_Route("/mcp", endpoint=_MCPEndpoint(), methods=["GET", "POST", "DELETE"]))
+app.mount("/mcp/", _mcp_app)
 
 # ---------- security: headers + simple rate limits ----------
 
 import time as _time  # noqa: E402
 from collections import defaultdict, deque  # noqa: E402
 
-_LIMITS = {"/chat": 60, "/upload": 20, "/expert/login": 10, "/webhook/whatsapp": 300}   # requests per minute per IP
+_LIMITS = {"/chat": 60, "/upload": 20, "/expert/login": 10, "/webhook/whatsapp": 300, "/mcp": 120, "/mcp/": 120}   # requests per minute per IP
 # Load tests and demos from one machine can raise them: VISA_AGENT_RATE_LIMIT_SCALE=20
 _LIMITS = {k: int(v * float(__import__("os").environ.get("VISA_AGENT_RATE_LIMIT_SCALE", "1"))) for k, v in _LIMITS.items()}
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)

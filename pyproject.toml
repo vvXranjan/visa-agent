@@ -17,6 +17,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
     "pypdfium2>=4.30",           # renders PDF pages for the vision model
+    "mcp>=2.3",                  # Model Context Protocol server (visa-agent-mcp, /mcp)
 ]
 
 [project.optional-dependencies]
@@ -26,6 +27,7 @@ ocr-mac = ["ocrmac>=1.0"]
 ocr-tesseract = ["pytesseract>=0.3"]   # also needs: brew install tesseract
 
 [project.scripts]
+visa-agent-mcp = "visa_agent.mcp_server:main"
 visa-agent = "visa_agent.cli:main"
 
 [build-system]

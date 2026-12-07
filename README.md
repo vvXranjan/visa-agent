@@ -68,6 +68,7 @@ used unless it cites a source, and no file is filed without a named expert's app
 | Sources on every visa plan, official vs news/guide; approved rules must cite a government source | Done | `models.py`, `web/app.html` |
 | Evaluation suites with a CI gate (`visa-agent eval`): golden trips, synthetic documents, real-world phrasing, vision | Done | `evals.py`, `evals/` |
 | Public demo with sample documents (fake traveller, deleted after a day) | Done | `samples.py`, `/app?demo=1` |
+| MCP server: 7 read-only tools, rule files as resources, a prompt; stdio and remote HTTP at `/mcp` | Done | `mcp_server.py` |
 | Hardening: property-based fuzzing, load test, accessibility (axe, WCAG AA), CSP, self-hosted fonts, dependency audit | Done | `tests/test_fuzz.py`, `scripts/load_test.py`, `.github/workflows/ci.yml` |
 
 ## Run it
@@ -103,6 +104,45 @@ uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , custo
 - **documents**: synthetic statements with parked funds, bounces, wrong names, old or short periods; passports with one misread or missing character. The bar is safety: a wrong value is never accepted.
 - **ocr-repair**: how often a missing character is fixed without asking the customer (nice to have; otherwise we ask for a sharper photo).
 - **vision**: runs only when a model is configured.
+
+## Use it from any AI assistant (MCP server)
+
+Visa Agent is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude, Cursor and
+other MCP clients can answer visa questions for Indian passports from the same rules engine, with sources,
+instead of guessing.
+
+| Tool | What it does |
+| --- | --- |
+| `check_visa` | Trip in, visa plan out: visa, where to apply, fees, dates, documents, warnings, official sources |
+| `get_checklist` | Documents for a destination, by purpose and job |
+| `plan_dates` | When to apply, including appointment waits at Indian visa centres |
+| `explain_rule` | The full rule: every option and who can use it, version, approval status, sources |
+| `list_destinations` | What is covered and whether each rule is approved |
+| `verify_passport_strip` | Reads the 2 lines at the bottom of a passport; checks the ICAO check digits |
+| `analyze_bank_statement` | Average balance, salary credits, parked funds, bounced payments |
+
+Resources: `visa://rules`, `visa://rules/{id}` (the rule file itself), `visa://principles`. Prompt: `plan_visa`.
+All tools are read-only; nothing sent to them is stored. Fees that are not confirmed come back as `null`.
+
+**Local (stdio)**
+
+```bash
+# Claude Code
+claude mcp add visa-agent -- ~/Projects/visa-agent/.venv/bin/visa-agent-mcp
+```
+
+```json
+// Claude Desktop (claude_desktop_config.json) or Cursor (.cursor/mcp.json)
+{ "mcpServers": { "visa-agent": { "command": "/Users/<you>/Projects/visa-agent/.venv/bin/visa-agent-mcp" } } }
+```
+
+**Remote (streamable HTTP)**: the web app serves it at `/mcp`, so after deploying:
+
+```bash
+claude mcp add --transport http visa-agent https://<your-app>.vercel.app/mcp
+```
+
+Try it without an assistant: `python scripts/mcp_demo.py` (stdio) or `python scripts/mcp_demo.py http://127.0.0.1:8000/mcp`.
 
 ## Reading documents with an open-source vision model
 
