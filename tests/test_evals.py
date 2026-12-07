@@ -8,7 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 T = date(2026, 12, 7)
 
 
-def test_safety_suites_are_perfect(brain):
+def test_safety_suites_are_perfect(brain, monkeypatch):
+    # The vision suite must not call a real model from the test run, even if the shell has one set up.
+    monkeypatch.delenv("VISA_AGENT_VISION_URL", raising=False)
+    monkeypatch.delenv("VISA_AGENT_VISION_MODEL", raising=False)
     suites = {s.name: s for s in evals.run_all(brain, ROOT, today=T)}
     for name in ("discovery", "documents", "language"):
         s = suites[name]

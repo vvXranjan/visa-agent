@@ -14,6 +14,10 @@ def _isolated_data(tmp_path, monkeypatch):
     """Never write test sessions or files into the real data/ folder."""
     monkeypatch.setenv("VISA_AGENT_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("VISA_AGENT_SESSION_DIR", raising=False)
+    # Tests never call a real model, even when the shell has one configured (it would be slow and flaky).
+    for name in ("VISA_AGENT_VISION_URL", "VISA_AGENT_VISION_MODEL", "VISA_AGENT_VISION_KEY", "ANTHROPIC_API_KEY",
+                 "DATABASE_URL", "POSTGRES_URL", "VERCEL"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(scope="session")
