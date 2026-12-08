@@ -277,8 +277,15 @@ prompts the product sends. Training pages never overlap the benchmark pages. The
 the tuned model side by side and benchmarks both:
 
 ```bash
-bash scripts/finetune_mac.sh all        # or: setup, data, check, train, bench
+bash scripts/finetune_mac.sh setup && bash scripts/finetune_mac.sh data
+SESSION_MIN=40 bash scripts/finetune_mac.sh train     # trains for 40 min, saves, stops
+SESSION_MIN=40 bash scripts/finetune_mac.sh resume    # later: carries on from the same step
+bash scripts/finetune_mac.sh status                   # step, loss, time left
+bash scripts/finetune_mac.sh bench                    # base vs tuned, one model in memory at a time
 ```
+
+Training is QLoRA: the 4-bit base model stays frozen and only small adapter matrices (rank 8, about 15M
+parameters, 0.3% of the model) are trained, with gradient checkpointing to keep memory low on an 8-16 GB Mac.
 
 Every training answer is one the product's own verifier accepts (tested), so the model is never taught a
 wrong strip. Whatever the model reads, the code above still decides.
