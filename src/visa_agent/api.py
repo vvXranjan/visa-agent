@@ -20,6 +20,26 @@ from .rules_brain.loader import get_brain
 
 log = logging.getLogger("visa_agent.api")
 
+# Web sessions are named by a random id the browser makes ("web-" or "demo-" plus 16+ random characters);
+# that id is what keeps one customer's file away from another. WhatsApp sessions are named by phone
+# number, which anyone could guess, so the web endpoints never accept them: those customers are only
+# reachable through the signed WhatsApp webhook and the expert desk.
+import re as _re  # noqa: E402
+
+_WEB_ID = _re.compile(r"(web|demo)-[A-Za-z0-9_-]{16,64}")
+
+
+def _web_user(user_id: str | None) -> str:
+    if not user_id or not _WEB_ID.fullmatch(user_id):
+        raise HTTPException(status_code=404, detail="Not found")
+    return user_id
+
+
+def _same(a: str | None, b: str | None) -> bool:
+    """Constant-time compare that never raises (hmac refuses non-ASCII str)."""
+    import hmac
+    return bool(a) and bool(b) and hmac.compare_digest(str(a).encode(), str(b).encode())
+
 from contextlib import asynccontextmanager  # noqa: E402
 
 from .mcp_server import http_app as _mcp_http_app, mcp as _mcp  # noqa: E402
@@ -34,7 +54,7 @@ async def _lifespan(_app):
         yield
 
 
-app = FastAPI(title="Visa Agent", version="1.0.0", lifespan=_lifespan)
+app = FastAPI(title="Visa Agent", version=__import__("visa_agent").__version__, lifespan=_lifespan)
 
 
 class _MCPEndpoint:
@@ -169,6 +189,7 @@ class ChatIn(BaseModel):
 
 @app.post("/chat")
 def chat(body: ChatIn) -> dict:
+    _web_user(body.user_id)
     bot = get_chat()
     replies = bot.handle(body.user_id, body.text)
     return _state(bot, body.user_id, replies)
@@ -231,9 +252,8 @@ def _state(bot, user_id: str, replies: list[str]) -> dict:
 @app.get("/my/pack")
 def my_pack(user_id: str, key: str) -> Response:
     """The customer's own submission pack (cover letter to sign, itinerary, form data)."""
-    import hmac
-    s = get_chat().store.get(user_id)
-    if not hmac.compare_digest(key, s.access_key) or not s.collection or not s.collection.get("pack"):
+    s = get_chat().store.get(_web_user(user_id))
+    if not _same(key, s.access_key) or not s.collection or not s.collection.get("pack"):
         raise HTTPException(status_code=404, detail="Not found")
     data = get_chat().collector.store.get(s.collection["pack"]["file"]["path"])
     return Response(content=data, media_type="application/pdf",
@@ -250,12 +270,11 @@ class TrackIn(BaseModel):
 def my_track(body: TrackIn) -> dict:
     """The customer pastes a status SMS or email from the visa centre or portal. We read the stage
     from its wording and record it as "reported by you"; only our expert moves the case itself."""
-    import hmac
     from datetime import datetime, timezone
     from .journey.updates import read_update
     bot = get_chat()
-    s = bot.store.get(body.user_id)
-    if not hmac.compare_digest(body.key, s.access_key) or not s.collection:
+    s = bot.store.get(_web_user(body.user_id))
+    if not _same(body.key, s.access_key) or not s.collection:
         raise HTTPException(status_code=404, detail="Not found")
     found = read_update(body.text)
     if not found:
@@ -273,11 +292,12 @@ def my_track(body: TrackIn) -> dict:
 @app.get("/updates")
 def updates(user_id: str) -> dict:
     """The web page polls this while the expert reviews the file."""
-    return _state(get_chat(), user_id, [])
+    return _state(get_chat(), _web_user(user_id), [])
 
 
 @app.post("/upload")
 async def upload(user_id: str = Form(...), file: UploadFile = File(...), doc_id: str | None = Form(None)) -> dict:
+    _web_user(user_id)
     limit = max_upload_bytes()
     data = await file.read(limit + 1)
     if len(data) > limit:
@@ -367,7 +387,12 @@ async def whatsapp_receive(request: Request) -> dict:
     raw = await request.body()
     if not whatsapp.signature_ok(raw, request.headers.get("X-Hub-Signature-256")):
         raise HTTPException(status_code=401, detail="bad signature")
-    payload = json.loads(raw or b"{}")
+    try:
+        payload = json.loads(raw or b"{}")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="not JSON") from None
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="not a WhatsApp event")
     sent = 0
     for msg in whatsapp.parse_webhook(payload):
         from .db import first_time
@@ -659,7 +684,7 @@ def _cron_allowed(authorization: str | None) -> None:
     import hmac
     import os
     secret = os.environ.get("CRON_SECRET", "")
-    if not secret or not authorization or not hmac.compare_digest(authorization, f"Bearer {secret}"):
+    if not secret or not authorization or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(401, "not allowed")
 
 
@@ -713,7 +738,7 @@ def demo_sample(doc_id: str, user_id: str = "") -> Response:
     import re
     if not _demo_on():
         raise HTTPException(404, "Demo is off")
-    if not user_id.startswith("demo-") or not re.fullmatch(r"[a-z_0-9]{2,40}", doc_id):
+    if not user_id.startswith("demo-") or not _WEB_ID.fullmatch(user_id) or not re.fullmatch(r"[a-z_0-9]{2,40}", doc_id):
         raise HTTPException(400, "Samples are only for demo trips")
     from . import samples
     s = get_chat().store.get(user_id)

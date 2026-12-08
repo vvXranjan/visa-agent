@@ -70,7 +70,7 @@ def test_api_on_postgres_with_cron(pg, monkeypatch):
     monkeypatch.setenv("CRON_SECRET", "s3cret")
     client = TestClient(api.app)
     assert client.get("/health").json()["storage"] == "postgres"
-    r = client.post("/chat", json={"user_id": "pg-web", "text": "NEW"}).json()
+    r = client.post("/chat", json={"user_id": "web-postgres0000010000", "text": "NEW"}).json()
     assert r["step"] == "stops"
     assert client.get("/cron/purge").status_code == 401
     assert client.get("/cron/purge", headers={"Authorization": "Bearer nope"}).status_code == 401

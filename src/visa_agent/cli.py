@@ -246,7 +246,10 @@ def main(argv: list[str] | None = None) -> int:
             if not text:
                 continue
             if text.startswith("/upload"):
-                parts = shlex.split(text)
+                try:
+                    parts = shlex.split(text)
+                except ValueError:                          # an unclosed quote
+                    parts = []
                 if len(parts) < 2:
                     print("\nUsage: /upload <path> [doc_id]\n")
                     continue
@@ -261,7 +264,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\nBot: {r}")
             print()
 
-    req = TripRequest.model_validate(json.loads(args.trip.read_text()))
+    from pydantic import ValidationError
+    try:
+        req = TripRequest.model_validate(json.loads(args.trip.read_text()))
+    except FileNotFoundError:
+        print(f"File not found: {args.trip}. Try: visa-agent discover examples/trip-europe.json", file=sys.stderr)
+        return 2
+    except (ValueError, ValidationError) as e:             # bad JSON, or a trip that doesn't make sense
+        print(f"{args.trip} is not a valid trip:\n{e}", file=sys.stderr)
+        return 2
     result = DiscoveryEngine(brain).run(req)
     if args.json:
         print(result.model_dump_json(indent=2))

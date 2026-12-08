@@ -263,7 +263,11 @@
   const USER = (() => {
     let id = null;
     try { id = localStorage.getItem("va_user"); } catch (e) {}
-    if (!id) { id = "web-" + Math.random().toString(36).slice(2, 10); try { localStorage.setItem("va_user", id); } catch (e) {} }
+    if (id && !/^(web|demo)-[A-Za-z0-9_-]{16,64}$/.test(id)) id = null;   // an id from an older version
+    if (!id) {
+      id = "web-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem("va_user", id); } catch (e) {}
+    }
     return id;
   })();
 

@@ -333,6 +333,7 @@
   .journey li.done .mk { background: var(--gold); border-color: var(--gold); color: var(--navy); }
   .journey li.now .mk { border-color: var(--navy); color: var(--navy); box-shadow: 0 0 0 5px rgba(27,42,74,.1); }
   .journey b { display: block; margin-top: 5px; }
+  .journey li.skip b { color: var(--muted); text-decoration: line-through; }
   .journey li:not(.done):not(.now) b { color: var(--muted); font-weight: 500; }
   .journey p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; }
   .ref { font-family: var(--mono); font-size: 18px; letter-spacing: 1px; background: var(--paper); border-radius: 10px; padding: 8px 12px; display: inline-block; margin-top: 6px; }
@@ -511,10 +512,13 @@
   const CITY_LIST = ["Delhi", "Mumbai", "Bengaluru", "Chennai", "Kolkata", "Hyderabad", "Pune", "Ahmedabad", "Chandigarh", "Jaipur", "Kochi", "Goa"];
   const PRE = ["collecting", "docs_complete", "in_review"];
 
-  const rid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 20) : Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12));
+  // The session id is the customer's secret: 24 hex characters from the browser's secure random source.
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  const VALID_ID = /^(web|demo)-[A-Za-z0-9_-]{16,64}$/;
   const USER = (() => {
     let id = null;
     try { id = localStorage.getItem("va_user"); } catch (e) {}
+    if (id && !VALID_ID.test(id)) id = null;          // an id from an older version: start a fresh file
     if (new URLSearchParams(location.search).get("demo") === "1") {
       // Start a demo trip, and remember the customer's real file so "Leave demo" can bring it back.
       try { if (id && !id.startsWith("demo-")) localStorage.setItem("va_user_real", id); } catch (e) {}
@@ -1349,7 +1353,7 @@
     // The journey
     const st = ins.stages || [];
     h += `<div class="card"><h2>Your application</h2><ol class="journey">` + st.map((x, i) =>
-      `<li class="${x.state === "done" ? "done" : x.state === "now" ? "now" : ""}"><span class="mk">${x.state === "done" ? ico("check", 16) : i + 1}</span><div><b>${esc(x.title)}</b>${x.state === "now" ? `<p>${esc(ins.next || "")}</p>` : ""}</div></li>`).join("") + `</ol></div>`;
+      `<li class="${x.state === "done" ? "done" : x.state === "now" ? "now" : x.state === "skipped" ? "skip" : ""}"><span class="mk">${x.state === "done" ? ico("check", 16) : x.state === "skipped" ? "–" : i + 1}</span><div><b>${esc(x.title)}</b>${x.state === "now" ? `<p>${esc(ins.next || "")}</p>` : x.state === "skipped" ? `<p>Not reached: the visa was refused.</p>` : ""}</div></li>`).join("") + `</ol></div>`;
     h += `</div><div style="display:grid;gap:16px;align-content:start">`;
 
     // Official tracking

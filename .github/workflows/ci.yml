@@ -33,8 +33,9 @@ jobs:
       - run: pip install -e ".[dev]" ruff pip-audit hypothesis
       - name: Lint
         run: ruff check src tests app.py scripts --select E,F,W,B --ignore E501,E701,E702,E731,B008,B905
+      # Random order on every run (pytest-randomly prints the seed), so tests can't lean on each other.
       - name: Tests (including Postgres and property-based fuzzing)
-        run: pytest -q
+        run: pytest -q --cov=visa_agent --cov-report=term --cov-fail-under=85
       - name: Evaluation gate (safety suites must stay at 100%)
         run: visa-agent eval --min-score 100
       - name: Known vulnerabilities in dependencies

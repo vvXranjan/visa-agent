@@ -216,9 +216,9 @@ def test_upload_endpoint(tmp_path, monkeypatch):
     api._chat = None
     client = TestClient(api.app)
     for m in ["NEW", "France 5", "10 May to 15 May 2027", "1", "1", "30", "10/03/2019 and 09/03/2029", "0", "no", "START", "AGREE"]:
-        out = client.post("/chat", json={"user_id": "up1", "text": m}).json()
+        out = client.post("/chat", json={"user_id": "web-upload000000010000", "text": m}).json()
     assert out["collection"]["current"] == "passport"
-    out = client.post("/upload", data={"user_id": "up1", "doc_id": "photo"},
+    out = client.post("/upload", data={"user_id": "web-upload000000010000", "doc_id": "photo"},
                       files={"file": ("me.png", png(600, 771), "image/png")}).json()
     photo_item = next(i for i in out["collection"]["items"] if i["id"] == "photo")
     assert photo_item["status"] == "ok"

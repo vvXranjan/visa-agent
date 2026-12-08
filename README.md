@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
-![Tests](https://img.shields.io/badge/tests-254%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-297%20passing-2ea44f)
 ![Wrong readings accepted](https://img.shields.io/badge/wrong%20passports%20accepted-0%20in%20benchmark-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-server-6f42c1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -31,7 +31,7 @@ Everything below is measured by code in this repo and re-run in CI.
 | Passport photos read correctly (OCR) | **23/60 → 88/120** | [vision benchmark](evals/VISION_BENCH.md): blur, tilt, glare, dim, phone JPEG |
 | Wrong passports accepted on misreads | **112 → 4** of 3,264 | simulated OCR errors; the 4 left cancel out in the check digits ([why](#reading-passport-photos-ocr)) |
 | Rules agent with gemma3:4b | **28/28, 0 wrong edits** | 14 official-page changes incl. a prompt injection, another nationality's fee, a 10x typo |
-| UI click-through | **93/93** | desktop + phone, demo trips end to end, expert desk, axe accessibility ([UI check](#ui-check)) |
+| UI click-through | **96/96** | desktop + phone, demo trips end to end, expert desk, axe accessibility ([UI check](#ui-check)) |
 | Load | **0 errors** at 100 users | `scripts/load_test.py` |
 
 ## Screens
@@ -70,7 +70,7 @@ flowchart LR
 | Data | Neon Postgres (psycopg pool) or SQLite, Fernet-encrypted documents and sessions |
 | AI | Open-source models over an OpenAI-compatible API (Ollama, vLLM, LM Studio, MLX); MCP Python SDK |
 | Training | MLX-VLM QLoRA on Apple Silicon, synthetic data with verified labels |
-| Quality | pytest (254), Hypothesis fuzzing, eval suites with a CI gate, Playwright + axe UI check, pip-audit |
+| Quality | pytest (297, random order, 85% coverage gate), Hypothesis fuzzing, eval suites with a CI gate, Playwright + axe UI check, pip-audit |
 | Hosting | Vercel (Mumbai region, daily cron) or Docker |
 
 ## Where is my visa
@@ -204,7 +204,7 @@ uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , custo
 [scripts/ui_check.py](scripts/ui_check.py) clicks through the site like a customer and an expert, in a
 desktop and a phone-sized browser: two demo trips (Schengen and Dubai) from the wizard to filled
 documents, the assistant, the Hindi switch, a reload, and the expert desk. It fails on any browser error,
-failed request, page wider than the screen, or serious axe accessibility issue (93 checks).
+failed request, page wider than the screen, or serious axe accessibility issue (96 checks).
 
 ```bash
 uvicorn visa_agent.api:app --port 8000 &
@@ -429,11 +429,14 @@ Run them every day with cron (or a scheduled task).
 4. Set the webhook URL to `https://<host>/webhook/whatsapp` with your verify token, and subscribe to `messages`.
 
 Without `WHATSAPP_TOKEN`, replies are only logged. Use `POST /chat` or `visa-agent chat` to test without WhatsApp.
+Once `WHATSAPP_TOKEN` is set (or on Vercel), unsigned webhook calls are refused: set `WHATSAPP_APP_SECRET`.
 
 ## Going live
 
 - `DEPLOY.md`: server, settings, Docker, WhatsApp, backups.
 - `LAUNCH_CHECKLIST.md`: what a lawyer, a visa expert and the team must do before real customers.
+- `SECURITY.md`: who can see what, how sessions and secrets are protected, and how to report a problem.
+- `CHANGELOG.md`: what changed in each version, including the bugs the audits found.
 
 ## Design rules (do not break)
 

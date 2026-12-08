@@ -35,6 +35,16 @@ def _d(x) -> Optional[date]:
             return None
 
 
+def _dt(x) -> Optional[datetime]:
+    """A timestamp as an aware UTC datetime, or None."""
+    from datetime import timezone
+    try:
+        v = datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+
+
 def _fmt(d: Optional[date]) -> str:
     return f"{d:%d %b %Y}" if d else ""
 
@@ -66,17 +76,24 @@ def insight(s, today: Optional[date] = None) -> dict:
 
     # ---- where it is
     at = next((i for i, (_, _, states) in enumerate(STAGES) if state in states), 0)
-    stages = [{"key": k, "title": t, "state": "done" if i < at or state in ("delivered", "closed") else "now" if i == at else "next"}
-              for i, (k, t, _) in enumerate(STAGES)]
+    was_refused = state == "refused" or any(e.get("to_state") == "refused" for e in history)
+
+    def stage_state(i: int, key: str) -> str:
+        if key == "passport" and was_refused:
+            return "skipped"                       # a refused visa never reaches "visa in hand"
+        if i < at or state in ("delivered", "closed"):
+            return "done"
+        return "now" if i == at else "next"
+    stages = [{"key": k, "title": t, "state": stage_state(i, k)} for i, (k, t, _) in enumerate(STAGES)]
     submitted = _last_event(history, "submitted")
     submitted_on = _d(submitted["at"]) if submitted else None
     appointment = _d((col.get("appointment") or {}).get("date"))
 
     # ---- when
     eta = None
-    if visa and state not in DECIDED:
-        typical = visa.get("processing_days_typical") or 0
-        worst = visa.get("processing_days_max") or typical
+    typical = (visa or {}).get("processing_days_typical") or 0
+    worst = max((visa or {}).get("processing_days_max") or 0, typical)
+    if visa and state not in DECIDED and worst:    # no processing time on file: say nothing rather than guess
         if submitted_on:
             base, basis = submitted_on, f"after you submitted on {_fmt(submitted_on)}"
         elif appointment:
@@ -143,7 +160,12 @@ def insight(s, today: Optional[date] = None) -> dict:
     if state == "refused":
         ev = _last_event(history, "refused")
         add("block", "refused", "The visa was refused", (ev or {}).get("note") or "Our expert will contact you about the options.", None)
-    if last_report and last_report.get("stage") in ("more_info", "admin_processing") and state not in {"more_info_requested"} | DECIDED:
+    # A report counts only until our expert next moves the case: by then they have acted on it.
+    last_move = _dt(history[-1].get("at")) if history else None
+    reported_at = _dt((last_report or {}).get("at"))
+    report_is_news = bool(last_report) and (not last_move or not reported_at or reported_at > last_move)
+    if (report_is_news and last_report.get("stage") in ("more_info", "admin_processing")
+            and state not in {"more_info_requested"} | DECIDED):
         add("warn", "reported_" + last_report["stage"], f"You reported: {last_report['label']}",
             "Our expert will confirm it and tell you what to send, if anything.", None)
     order = {"block": 0, "warn": 1, "info": 2}

@@ -8,9 +8,9 @@
 | --- | --- |
 | **Author** | Vaibhav Vikas Ranjan ([@vvXranjan](https://github.com/vvXranjan)) |
 | **Repository** | https://github.com/vvXranjan/visa-agent (public, MIT) |
-| **Version** | v1.0.0, released 8 December 2026 |
+| **Version** | v1.1.0 (audit and hardening), 8 December 2026 |
 | **Status** | Complete and tested; deployment to Vercel + Neon in progress |
-| **Size** | about 8,300 lines of Python, 3,000 lines of HTML/JS, 254 tests |
+| **Size** | about 8,300 lines of Python, 3,000 lines of HTML/JS, 297 tests |
 | **Stack** | Python 3.12, FastAPI, Pydantic v2, Postgres (Neon), open-source models (Gemma 3), MCP, MLX, Playwright |
 
 ---
@@ -181,7 +181,7 @@ catches collapse in minutes) is reusable on a 16 GB+ GPU.
 | Passport photos read correctly (OCR) | **23/60 → 88/120** | vision benchmark, 6 conditions |
 | Wrong passports accepted on misreads | **112 → 4** of 3,264 | simulated OCR errors |
 | Rules agent (gemma3:4b) | **28/28, 0 wrong edits** | 14 page changes incl. prompt injection |
-| UI click-through | **93/93** | desktop + phone, demo trips end to end, expert desk, axe accessibility |
+| UI click-through | **96/96** | desktop + phone, demo trips end to end, expert desk, axe accessibility |
 | Load | **0 errors at 100 users** | `scripts/load_test.py` |
 | Fuzzing | **3,000 examples, clean** | Hypothesis property tests |
 | Tests | **254 passing** (2 skipped without OCR) | `pytest`, including Postgres |
@@ -189,7 +189,7 @@ catches collapse in minutes) is reusable on a 16 GB+ GPU.
 ## 8. Quality engineering
 
 - **CI** (GitHub Actions, two jobs on every push):
-  - `test`: ruff lint, 254 tests with a real Postgres service, the eval gate (`visa-agent eval
+  - `test`: ruff lint, 297 tests with a real Postgres service, the eval gate (`visa-agent eval
     --min-score 100`: safety suites must stay at 100%), and `pip-audit` for known vulnerabilities;
   - `ui`: starts the app and runs `scripts/ui_check.py` in Playwright (Chromium), desktop and phone, with
     axe accessibility checks; screenshots uploaded as an artifact.
@@ -222,7 +222,7 @@ visa-agent/
 │   ├── journey/               reminders, retention, customer view
 │   ├── evals.py, vision_bench.py, finetune_data.py, samples.py
 │   └── web/                   landing.html, app.html, expert.html, static fonts
-├── tests/                     254 tests (pytest, Hypothesis, Postgres)
+├── tests/                     297 tests (pytest, Hypothesis, Postgres)
 ├── evals/                     golden cases, rule changes, REPORT.md, VISION_BENCH.md
 ├── scripts/                   ui_check, capture_screens, load_test, mcp_demo, finetune_mac, ft_probe
 ├── docs/img/                  screenshots and demo GIF
@@ -301,7 +301,7 @@ Check after deploy: `/health` says `"storage": "postgres"`, then run the UI chec
 
 - Built an AI visa agent for Indian travellers (FastAPI, Postgres, open-source vision models, MCP) where
   models read documents but deterministic code verifies every value and a human expert signs off;
-  254 tests and an eval gate in CI.
+  297 tests and an eval gate in CI.
 - Designed a verifier-gated LLM rules agent that turns changes on official visa pages into GitHub pull
   requests; 100% precision and recall on 14 adversarial page changes (incl. prompt injection) with gemma3:4b.
 - Built a vision benchmark for passport photos; raised OCR accuracy from 38% to 73% and cut wrong
@@ -348,7 +348,7 @@ Read `README.md` and `CLAUDE.md` first. Then:
   Ollama); heavy training belongs on a cloud GPU.
 - The author prefers concise, plain communication.
 
-**State on 8 December 2026:** v1.0.0 released, CI green (test + ui), Dependabot updates merged, Neon
+**State on 8 December 2026:** v1.1.0 ready (audit: 8 bugs fixed, see CHANGELOG.md), v1.0.0 released, CI green (test + ui), Dependabot updates merged, Neon
 project created, Vercel deploy next. Latest changes: a "Where is my visa" status page (stage, obstacles, expected decision,
 official tracking links, pasted updates); the trip questions run page by page in four stages
 with their own addresses, saved answers and a review page before the check; typeable nights per country,

@@ -122,7 +122,7 @@ def test_tracking_pages_follow_the_consulate(brain):
 
 
 def test_reported_admin_processing_is_shown_not_trusted(brain):
-    rep = {"at": "2027-01-09T10:00:00+00:00", "stage": "admin_processing", "label": "Administrative processing"}
+    rep = {"at": "2027-01-10T12:00:00+00:00", "stage": "admin_processing", "label": "Administrative processing"}
     i = insight(_session(brain, "submitted", history=[("submitted", T, "")], reports=[rep]), today=T)
     assert "reported_admin_processing" in codes(i)
     assert i["state"] == "submitted"       # a customer report never moves the case
@@ -144,7 +144,7 @@ def test_track_endpoint(fresh_limits):
     from visa_agent import api
     c = TestClient(api.app)
     import uuid
-    uid = "web-track-" + uuid.uuid4().hex[:8]
+    uid = "web-track-" + uuid.uuid4().hex[:16]
     for m in ["hi", "Germany 6", "1 June to 7 June 2027", "1", "1", "31", "10/03/2019 and 09/03/2029", "1", "no", "START", "AGREE"]:
         r = c.post("/chat", json={"user_id": uid, "text": m})
     state = r.json()

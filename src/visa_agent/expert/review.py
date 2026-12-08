@@ -50,11 +50,11 @@ def session_cookie_value(token: str) -> str:
 
 
 def check_cookie(value: Optional[str]) -> bool:
-    return bool(value) and hmac.compare_digest(value, session_cookie_value(expert_token()))
+    return bool(value) and hmac.compare_digest(value.encode(), session_cookie_value(expert_token()).encode())
 
 
 def check_token(token: str) -> bool:
-    return hmac.compare_digest(token.strip(), expert_token())
+    return hmac.compare_digest(token.strip().encode(), expert_token().encode())
 
 
 # ---------- views ----------

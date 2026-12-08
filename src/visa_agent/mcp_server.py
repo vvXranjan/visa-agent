@@ -56,7 +56,7 @@ mcp = MCPServer(
     title="Visa Agent (India)",
     description="Visa rules for Indian passport holders: what visa, where to apply, fees, dates, documents, with official sources.",
     instructions=INSTRUCTIONS,
-    version="1.0.0",
+    version=__import__("visa_agent").__version__,
     website_url="https://github.com/vvXranjan/visa-agent",
 )
 

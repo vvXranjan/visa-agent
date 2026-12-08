@@ -56,7 +56,7 @@ def test_destinations_come_from_rules_and_never_invent_fees():
 
 def test_planner_answers_parse_in_order():
     """The /app planner sends these exact strings; they must all be accepted."""
-    uid = "web-planner"
+    uid = "web-planner00000010000"
     steps = [("NEW", "stops"), ("United Arab Emirates 3, France 4", "dates"), ("10 Feb 2027 to 17 Feb 2027", "purpose"),
              ("1", "employment"), ("1", "age"), ("30", "passport"), ("10 Mar 2019 and 9 Mar 2029", "held"),
              ("US till 2029, Schengen till 2028", "schengen_count"), ("0", "refusal"), ("no", "done")]
@@ -66,7 +66,7 @@ def test_planner_answers_parse_in_order():
 
 
 def test_chat_returns_progress_trip_and_result():
-    uid = "web-test"
+    uid = "web-chattest0000010000"
     r = client.post("/chat", json={"user_id": uid, "text": "NEW"}).json()
     assert r["step"] == "stops" and r["progress"] == 0
     r = client.post("/chat", json={"user_id": uid, "text": "Nepal 5"}).json()
@@ -114,21 +114,21 @@ def test_rate_limit_cannot_be_dodged_with_a_fake_forwarded_header(monkeypatch):
 
 def test_demo_samples_only_for_demo_trips(monkeypatch):
     monkeypatch.delenv("VISA_AGENT_DEMO", raising=False)
-    assert client.get("/demo/sample/photo", params={"user_id": "web-real"}).status_code == 400
+    assert client.get("/demo/sample/photo", params={"user_id": "web-realuser0000010000"}).status_code == 400
     assert client.get("/demo/sample/../x", params={"user_id": "demo-a"}).status_code in (400, 404)
-    r = client.get("/demo/sample/bank_statement", params={"user_id": "demo-abc"})
+    r = client.get("/demo/sample/bank_statement", params={"user_id": "demo-samples0000010000"})
     assert r.status_code == 200 and r.content.startswith(b"%PDF") and r.headers["cache-control"] == "no-store"
     lines = client.get("/demo/passport-lines").json()
     assert len(lines["line1"]) == 44 and len(lines["line2"]) == 44
     monkeypatch.setenv("VISA_AGENT_DEMO", "0")
-    assert client.get("/demo/sample/photo", params={"user_id": "demo-abc"}).status_code == 404
+    assert client.get("/demo/sample/photo", params={"user_id": "demo-samples0000010000"}).status_code == 404
     assert client.get("/demo/config").json() == {"enabled": False}
 
 
 def test_demo_trip_runs_every_real_check():
     """A demo trip goes through the same pipeline: samples must pass the real checks."""
     from datetime import date
-    uid = "demo-pipeline"
+    uid = "demo-pipeline000010000"
     exp = date.fromisoformat(client.get("/demo/passport-lines").json()["expires"])
     for m in ["NEW", "France 5, Switzerland 3", "10 Feb 2027 to 18 Feb 2027", "1", "1", "34",
               f"10 Mar 2019 and {exp:%d %b %Y}", "0", "no", "START", "AGREE"]:

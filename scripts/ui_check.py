@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import re
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
@@ -334,6 +335,26 @@ def main() -> int:
             rep.bad(f"month: stopped: {str(e).splitlines()[0]}")
             shot(page, "month-stopped")
         shot(page, "month")
+        ctx.close()
+
+        print("\n[ids] session ids")
+        ctx = b.new_context(viewport=DESKTOP)
+        page = ctx.new_page()
+        watch(page, rep, "ids")
+        try:
+            # A visitor from an older version has a short id saved; the server no longer accepts it.
+            page.goto(a.base + "/app", wait_until="networkidle")
+            page.evaluate("() => { localStorage.clear(); localStorage.setItem('va_user', 'web-abc123') }")
+            page.reload(wait_until="networkidle")
+            uid = page.evaluate("() => localStorage.getItem('va_user')")
+            rep.check(bool(re.fullmatch(r"web-[0-9a-f]{24}", uid or "")), f"ids: an old short id is replaced ({uid})")
+            rep.check(page.locator("#view").inner_text().strip() != "", "ids: the page still works after the swap")
+            other = b.new_context(viewport=DESKTOP).new_page()
+            other.goto(a.base + "/app", wait_until="networkidle")
+            rep.check(other.evaluate("() => localStorage.getItem('va_user')") != uid, "ids: each visitor gets their own id")
+            other.context.close()
+        except Exception as e:  # noqa: BLE001
+            rep.bad(f"ids: stopped: {str(e).splitlines()[0]}")
         ctx.close()
 
         if a.token:

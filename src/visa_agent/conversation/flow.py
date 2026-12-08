@@ -79,10 +79,10 @@ class SessionStore:
                 return self._mem[user_id]
             if self.dir and self._path(user_id).exists():
                 s = Session.model_validate_json(self._read(self._path(user_id)))
-            else:
-                s = Session(user_id=user_id)
-            self._mem[user_id] = s
-            return s
+                self._mem[user_id] = s
+                return s
+            # A new visitor: not kept until something is saved, so probing random ids can't grow memory.
+            return Session(user_id=user_id)
 
     def save(self, s: Session) -> None:
         from datetime import datetime, timezone

@@ -83,17 +83,17 @@ def test_http_api_never_returns_500_on_odd_input():
     client = TestClient(app, raise_server_exceptions=False)
     odd = ["", " ", "\x00", "a" * 5000, "<script>alert(1)</script>", "' OR 1=1 --", "{{7*7}}", "NEW", "हिंदी", "DELETE", "booked 31 Feb 2027"]
     for text in odd:
-        r = client.post("/chat", json={"user_id": "web-odd", "text": text})
+        r = client.post("/chat", json={"user_id": "web-oddinputs000010000", "text": text})
         assert r.status_code in (200, 422), (text, r.status_code)
     bad = [("/chat", {"user_id": "", "text": "hi"}), ("/chat", {"text": "hi"}), ("/chat", {"user_id": "x" * 500, "text": "hi"})]
     for path, body in bad:
-        assert client.post(path, json=body).status_code in (200, 422)
+        assert client.post(path, json=body).status_code in (404, 422)   # not a web session id
     for path in ["/updates?user_id=", "/updates", "/my/pack?user_id=a&key=b", "/destinations", "/countries", "/cron/x",
                  "/expert/cases", "/expert/cases/a/docs/b/file", "/nope", "/app", "/classic"]:
         assert client.get(path).status_code < 500, path
-    r = client.post("/upload", data={"user_id": "web-odd"}, files={"file": ("a.pdf", b"%PDF-1.7 broken", "application/pdf")})
+    r = client.post("/upload", data={"user_id": "web-oddinputs000010000"}, files={"file": ("a.pdf", b"%PDF-1.7 broken", "application/pdf")})
     assert r.status_code == 200
-    r = client.post("/upload", data={"user_id": "web-odd", "doc_id": "../../x"}, files={"file": ("a.png", b"\x89PNG", "image/png")})
+    r = client.post("/upload", data={"user_id": "web-oddinputs000010000", "doc_id": "../../x"}, files={"file": ("a.png", b"\x89PNG", "image/png")})
     assert r.status_code < 500
 
 

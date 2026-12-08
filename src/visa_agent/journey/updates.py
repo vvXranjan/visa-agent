@@ -54,13 +54,31 @@ _REF = re.compile(r"(?:reference|ref\.?|application|case|registration)\s*(?:no\.
                   r"([A-Z0-9][A-Z0-9/\-]{5,30}[A-Z0-9])", re.I)
 
 
+# Words that make what follows a condition or a promise, not news: "once a decision has been made,
+# you will be informed", "if your visa is refused, the fee is not refunded". Within the same sentence,
+# shortly before the match, they cancel it.
+_CONDITIONAL = re.compile(r"\b(once|when|whenever|if|after|until|unless|in case|as soon as|will be|would be|may be|can be)\b"
+                          r"[^.!?]{0,50}$", re.I)
+# A US "refusal under section 221(g)" means the case is open and waiting for more documents.
+_221G = re.compile(r"\b221 ?\(?g\)?", re.I)
+
+
+def _matches(rx: re.Pattern, t: str) -> bool:
+    for m in rx.finditer(t):
+        if not _CONDITIONAL.search(t[max(0, m.start() - 60):m.start()]):
+            return True
+    return False
+
+
 def read_update(text: str) -> Optional[dict]:
     """The stage a pasted status message describes, or None when it isn't one we recognise."""
     t = " ".join((text or "").split())
     if len(t) < 8:
         return None
     for key, label, rx, meaning in _COMPILED:
-        if rx.search(t):
+        if key == "refused" and _221G.search(t):
+            continue                                   # read as "more information requested" below
+        if _matches(rx, t):
             out = {"stage": key, "label": label, "meaning": meaning}
             m = _REF.search(t)
             if m and any(ch.isdigit() for ch in m.group(1)):

@@ -78,25 +78,25 @@ def test_api_requires_login_and_works(tmp_path, monkeypatch):
     assert client.post("/expert/login", json={"token": "nope"}).status_code == 401
 
     for m in ["NEW", "France 5", "10 May to 15 May 2027", "1", "1", "30", "10/03/2019 and 09/03/2029", "0", "no", "START", "AGREE"]:
-        client.post("/chat", json={"user_id": "web-x", "text": m})
-    client.post("/upload", data={"user_id": "web-x", "doc_id": "photo"}, files={"file": ("me.png", png(600, 771), "image/png")})
+        client.post("/chat", json={"user_id": "web-expertflow00010000", "text": m})
+    client.post("/upload", data={"user_id": "web-expertflow00010000", "doc_id": "photo"}, files={"file": ("me.png", png(600, 771), "image/png")})
 
     assert client.post("/expert/login", json={"token": "letmein"}).status_code == 200
     rows = client.get("/expert/cases").json()
-    assert rows[0]["user_id"] == "web-x" and rows[0]["state"] == "collecting"
-    detail = client.get("/expert/cases/web-x").json()
+    assert rows[0]["user_id"] == "web-expertflow00010000" and rows[0]["state"] == "collecting"
+    detail = client.get("/expert/cases/web-expertflow00010000").json()
     assert any(i["id"] == "photo" and i["has_file"] for i in detail["items"])
 
-    f = client.get("/expert/cases/web-x/docs/photo/file")
+    f = client.get("/expert/cases/web-expertflow00010000/docs/photo/file")
     assert f.status_code == 200 and f.headers["content-type"] == "image/png" and f.content[:4] == b"\x89PNG"
 
-    r = client.post("/expert/cases/web-x/docs/photo", json={"decision": "rejected", "expert": "Priya", "note": "Too dark"})
+    r = client.post("/expert/cases/web-expertflow00010000/docs/photo", json={"decision": "rejected", "expert": "Priya", "note": "Too dark"})
     assert r.status_code == 200
-    upd = client.get("/updates", params={"user_id": "web-x"}).json()
+    upd = client.get("/updates", params={"user_id": "web-expertflow00010000"}).json()
     assert any("Too dark" in m for m in upd["replies"])
-    assert client.get("/updates", params={"user_id": "web-x"}).json()["replies"] == []   # shown once
+    assert client.get("/updates", params={"user_id": "web-expertflow00010000"}).json()["replies"] == []   # shown once
 
-    bad = client.post("/expert/cases/web-x/approve", json={"expert": "Priya"})
+    bad = client.post("/expert/cases/web-expertflow00010000/approve", json={"expert": "Priya"})
     assert bad.status_code == 400
     api._chat = None
 

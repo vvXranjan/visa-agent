@@ -133,27 +133,27 @@ def test_expert_pack_and_slots_api(tmp_path, monkeypatch):
     api._chat = None
     client = TestClient(api.app)
     chat = api.get_chat()
-    approved_case(chat, "web-p")
+    approved_case(chat, "web-packflow0000010000")
     client.post("/expert/login", json={"token": "k"})
-    p = client.get("/expert/cases/web-p/pack").json()
+    p = client.get("/expert/cases/web-packflow0000010000/pack").json()
     assert "Dear Sir or Madam" in p["letter"] and any(f["value"] == "TO FILL" for f in p["fields"])
-    made = client.post("/expert/cases/web-p/pack", json={"expert": "Priya", "letter": p["letter"],
+    made = client.post("/expert/cases/web-packflow0000010000/pack", json={"expert": "Priya", "letter": p["letter"],
                                                         "overrides": {"home_address": "12 MG Road", "employer": "Acme Pvt Ltd, Jaipur"}}).json()
     assert made["pack"]["by"] == "Priya"
     assert "I work at Acme Pvt Ltd," in made["letter"] and "[employer name]" not in made["letter"]
-    assert client.get("/expert/cases/web-p/pack/file").content[:5] == b"%PDF-"
-    st = client.get("/updates", params={"user_id": "web-p"}).json()
+    assert client.get("/expert/cases/web-packflow0000010000/pack/file").content[:5] == b"%PDF-"
+    st = client.get("/updates", params={"user_id": "web-packflow0000010000"}).json()
     assert st["collection"]["pack_ready"] and any("submission pack is ready" in m for m in st["replies"])
-    assert client.get("/my/pack", params={"user_id": "web-p", "key": "wrong"}).status_code == 404
-    assert client.get("/my/pack", params={"user_id": "web-p", "key": st["key"]}).content[:5] == b"%PDF-"
+    assert client.get("/my/pack", params={"user_id": "web-packflow0000010000", "key": "wrong"}).status_code == 404
+    assert client.get("/my/pack", params={"user_id": "web-packflow0000010000", "key": st["key"]}).content[:5] == b"%PDF-"
 
-    client.post("/chat", json={"user_id": "web-p", "text": "Chennai"})
+    client.post("/chat", json={"user_id": "web-packflow0000010000", "text": "Chennai"})
     out = client.post("/expert/slots", json={"country": "DE", "city": "Chennai", "date": "2027-01-20", "expert": "Ravi"}).json()
     assert out["customers_told"] == 1
     assert client.get("/expert/slots").json()["slots"][0]["matches"] == 1
-    st = client.post("/chat", json={"user_id": "web-p", "text": "booked 20 Jan 2027"}).json()
+    st = client.post("/chat", json={"user_id": "web-packflow0000010000", "text": "booked 20 Jan 2027"}).json()
     assert st["collection"]["appointment"]["date"] == "2027-01-20"
-    r = client.post("/expert/cases/web-p/status", json={"status": "submitted", "expert": "Priya", "reference": "DE-9"})
+    r = client.post("/expert/cases/web-packflow0000010000/status", json={"status": "submitted", "expert": "Priya", "reference": "DE-9"})
     assert r.status_code == 200 and r.json()["state"] == "submitted"
     assert client.get("/expert/rules").json()["corridors"]
     api._chat = None
