@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
-![Tests](https://img.shields.io/badge/tests-232%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-254%20passing-2ea44f)
 ![Wrong readings accepted](https://img.shields.io/badge/wrong%20passports%20accepted-0%20in%20benchmark-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-server-6f42c1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -17,6 +17,9 @@ source. No file goes in without a named expert's approval.
 
 <p align="center"><img src="docs/img/demo.gif" alt="Demo: plan a France trip, upload sample documents, expert review" width="820"></p>
 
+> **Project handoff:** everything about this project on one page (architecture, results, how to run it,
+> honest limits, next steps): [docs/HANDOFF.md](docs/HANDOFF.md)
+
 ## Results at a glance
 
 Everything below is measured by code in this repo and re-run in CI.
@@ -28,16 +31,18 @@ Everything below is measured by code in this repo and re-run in CI.
 | Passport photos read correctly (OCR) | **23/60 → 88/120** | [vision benchmark](evals/VISION_BENCH.md): blur, tilt, glare, dim, phone JPEG |
 | Wrong passports accepted on misreads | **112 → 4** of 3,264 | simulated OCR errors; the 4 left cancel out in the check digits ([why](#reading-passport-photos-ocr)) |
 | Rules agent with gemma3:4b | **28/28, 0 wrong edits** | 14 official-page changes incl. a prompt injection, another nationality's fee, a 10x typo |
-| UI click-through | **55/55** | desktop + phone, demo trips end to end, expert desk, axe accessibility ([UI check](#ui-check)) |
+| UI click-through | **93/93** | desktop + phone, demo trips end to end, expert desk, axe accessibility ([UI check](#ui-check)) |
 | Load | **0 errors** at 100 users | `scripts/load_test.py` |
 
 ## Screens
 
-| Visa plan | Documents, checked as you upload |
+| Review your answers, then check | Visa plan |
 | --- | --- |
-| ![Visa plan](docs/img/plan.png) | ![Documents](docs/img/documents.png) |
-| **Expert desk: a person approves every file** | **Assistant: answers only from the rules** |
-| ![Expert desk](docs/img/expert.png) | ![Assistant](docs/img/assistant.png) |
+| ![Review page](docs/img/review.png) | ![Visa plan](docs/img/plan.png) |
+| **Documents, checked as you upload** | **Expert desk: a person approves every file** |
+| ![Documents](docs/img/documents.png) | ![Expert desk](docs/img/expert.png) |
+| **Assistant: answers only from the rules** | |
+| ![Assistant](docs/img/assistant.png) | |
 
 <p align="center"><img src="docs/img/phone-plan.png" alt="Phone" width="260"><br><sub>Phone, Dubai trip</sub></p>
 
@@ -65,8 +70,31 @@ flowchart LR
 | Data | Neon Postgres (psycopg pool) or SQLite, Fernet-encrypted documents and sessions |
 | AI | Open-source models over an OpenAI-compatible API (Ollama, vLLM, LM Studio, MLX); MCP Python SDK |
 | Training | MLX-VLM QLoRA on Apple Silicon, synthetic data with verified labels |
-| Quality | pytest (232), Hypothesis fuzzing, eval suites with a CI gate, Playwright + axe UI check, pip-audit |
+| Quality | pytest (254), Hypothesis fuzzing, eval suites with a CI gate, Playwright + axe UI check, pip-audit |
 | Hosting | Vercel (Mumbai region, daily cron) or Docker |
+
+## Where is my visa
+
+After the documents, the Status page answers three questions for the customer, worked out by code from
+the case, the plan's dates and the processing times in the rules files
+([journey/insight.py](src/visa_agent/journey/insight.py)):
+
+- **Where it is:** documents, expert check, appointment and filing, with the consulate, decision, visa in hand.
+- **What's holding it up:** documents missing or to fix, no appointment yet (with days left before the last
+  safe day), the last day passed, what the consulate asked for, longer than usual since submission, a
+  decision that may come after the trip starts.
+- **When:** the expected decision window ("usually 15 days, up to 45, after you submitted on …") and how it
+  compares with the travel date.
+
+**Official tracking.** Each visa links to its official status page (VFS Global per country, US CEAC,
+GDRFA Dubai and ICP for the UAE, Vietnam's e-visa portal) with the details that page asks for. These links
+live in the rules files with their sources; ones that follow a site's usual address pattern are marked for
+an expert to confirm. We never sign in or fetch these pages for the customer: they sit behind CAPTCHAs and
+the customer's own reference, and their terms don't allow automated access.
+
+**Pasted updates.** The customer can paste a status SMS or email from the visa centre or portal; the wording
+is matched to a stage ([journey/updates.py](src/visa_agent/journey/updates.py)) and shown as "reported by
+you", and the expert desk shows it so a person confirms it. A report never moves the case by itself.
 
 ## Try it in two minutes
 
@@ -176,7 +204,7 @@ uvicorn visa_agent.api:app --reload      # site at http://127.0.0.1:8000 , custo
 [scripts/ui_check.py](scripts/ui_check.py) clicks through the site like a customer and an expert, in a
 desktop and a phone-sized browser: two demo trips (Schengen and Dubai) from the wizard to filled
 documents, the assistant, the Hindi switch, a reload, and the expert desk. It fails on any browser error,
-failed request, page wider than the screen, or serious axe accessibility issue (55 checks).
+failed request, page wider than the screen, or serious axe accessibility issue (93 checks).
 
 ```bash
 uvicorn visa_agent.api:app --port 8000 &

@@ -105,11 +105,34 @@ def walk_wizard(page: Page, rep: Report, label: str, country: str, uae: bool) ->
         page.click('[data-pick="schengen"][data-v="0"]')
         page.click("#next")
     page.click('[data-pick="refusal"][data-v="no"]')
+    # The last answer leads to the review page, not straight to the check.
+    page.wait_for_selector(".review", timeout=5000)
+    rep.check(page.url.endswith("#trip/review"), f"{label}: review page has its own address")
+    text = page.locator(".review").inner_text()
+    rep.check("Not answered" not in text and "nights" in text and "Ever refused a visa" in text, f"{label}: review shows every answer")
+    # Edit from the review page, then come straight back to it.
+    page.click("[data-edit='why']")
+    page.wait_for_selector("[data-pick='purpose']")
+    rep.check(page.url.endswith("#trip/why") and "back to review" in page.inner_text("#next").lower(),
+              f"{label}: Edit opens that page and offers to go back to review")
+    page.click('[data-pick="purpose"] >> nth=1')
+    page.wait_for_selector(".review", timeout=5000)
+    rep.check("Business" in page.locator(".review").inner_text(), f"{label}: the edited answer shows on review")
+    page.click("[data-edit='why']")
+    page.click('[data-pick="purpose"] >> nth=0')
+    page.wait_for_selector(".review", timeout=5000)
+    # Browser Back goes to the previous page of the wizard, not out of the app.
+    page.go_back()
+    page.wait_for_timeout(300)
+    rep.check("/app" in page.url and "#trip/" in page.url, f"{label}: browser Back stays in the wizard")
+    page.go_forward()
+    page.wait_for_selector(".review", timeout=5000)
     page.locator("#next").scroll_into_view_if_needed()
     covered = page.evaluate("""() => { const b = document.querySelector('#next').getBoundingClientRect();
         const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
         return !(el && el.closest('#next')); }""")
     rep.check(not covered, f"{label}: Check my visa button is not hidden under anything")
+    rep.check(page.inner_text("#next").strip() == "Check my visa", f"{label}: Check my visa is on the review page")
     shot(page, f"{label}-wizard-last")
     page.click("#next")
     page.wait_for_selector("#startDocs, .verdict, .stamp", timeout=30000)
@@ -120,6 +143,56 @@ def walk_wizard(page: Page, rep: Report, label: str, country: str, uae: bool) ->
         const st = getComputedStyle(e); return st.position === 'sticky' || st.backgroundColor !== 'rgba(0, 0, 0, 0)'; }).length""")
     rep.check(bad == 0, f"{label}: visa card headers look like cards, not the page header")
     shot(page, f"{label}-plan")
+
+
+def trip_length(page: Page, rep: Report) -> None:
+    """A month in Germany (typed, not 23 taps), spreading nights over stops, and the 90-day note."""
+    page.wait_for_selector("#cq")
+    while page.locator("[data-rm]").count():
+        page.click("[data-rm] >> nth=0")
+    page.fill("#cq", "Germany")
+    page.click("#sug [data-code]")
+    page.fill("[data-ni='0']", "30")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    rep.check(page.input_value("[data-ni='0']") == "30", "month: nights can be typed (30)")
+    page.fill("[data-ni='0']", "100")
+    page.keyboard.press("Enter")
+    rep.check(page.locator(".long-note").count() == 1, "month: over 90 Schengen nights shows the long-stay note")
+    page.fill("[data-ni='0']", "30")
+    page.keyboard.press("Enter")
+    rep.check(page.locator(".long-note").count() == 0, "month: note goes away at 30 nights")
+    page.fill("#cq", "Italy")
+    page.click("#sug [data-code]")
+    page.click("#next")
+    dep = date.today() + timedelta(days=60)
+    page.fill("#dDep", dep.isoformat())
+    page.fill("#dRet", (dep + timedelta(days=40)).isoformat())
+    page.wait_for_timeout(200)
+    rep.check(page.locator("#fitStops").count() == 1, "month: dates that don't match the stops offer a one-click fix")
+    page.click("#fitStops")
+    page.wait_for_timeout(200)
+    rep.check("Matches your stops" in page.locator(".trip-len").inner_text(), "month: after the fix the nights match the dates")
+
+
+def flow(page: Page, rep: Report, base: str) -> None:
+    """Page after page: own address per page, saved answers, no skipping ahead."""
+    page.goto(base + "/app#trip/review", wait_until="networkidle")
+    page.wait_for_selector("#cq")
+    rep.check(page.url.endswith("#trip/where"), "flow: can't open the review page before answering")
+    page.fill("#cq", "Japan")
+    page.click("#sug [data-code]")
+    page.click("#next")
+    page.wait_for_selector("#dDep")
+    rep.check(page.url.endswith("#trip/when"), "flow: each page has its own address")
+    page.reload(wait_until="networkidle")
+    page.wait_for_selector("#dDep")
+    rep.check(page.url.endswith("#trip/when"), "flow: a refresh stays on the same page")
+    page.go_back()
+    page.wait_for_selector("#cq")
+    rep.check("Japan" in page.locator(".stops").inner_text(), "flow: answers are kept after a refresh")
+    rep.check(page.locator(".stages [aria-current='step']").inner_text().strip().endswith("Your trip"),
+              "flow: the stage bar shows where you are")
 
 
 def documents(page: Page, rep: Report, label: str) -> None:
@@ -140,6 +213,24 @@ def documents(page: Page, rep: Report, label: str) -> None:
         page.wait_for_timeout(300)
         rep.check(page.locator("#view").inner_text().strip() != "", f"{label}: {tab} page has content")
         shot(page, f"{label}-{tab}")
+
+
+def where_is_my_visa(page: Page, rep: Report, label: str) -> None:
+    """Status page: where it is, what is holding it up, when, official tracking, pasted update."""
+    page.click('#sideTabs [data-tab="status"]') if page.is_visible("#sideTabs") else page.click('#barTabs [data-tab="status"]')
+    page.wait_for_selector(".where h2")
+    rep.check(page.locator(".where h2").inner_text().strip() != "", f"{label}: status says where the visa is")
+    rep.check(page.locator(".eta .when").count() == 1, f"{label}: status shows the expected decision date")
+    rep.check(page.locator(".obstacles li, .clear").count() >= 1, f"{label}: status says what is holding it up")
+    links = page.locator("#trackCard a[target=_blank]")
+    hrefs = [links.nth(i).get_attribute("href") for i in range(links.count())]
+    rep.check(bool(hrefs) and all(h.startswith("https://") for h in hrefs), f"{label}: official tracking page linked ({hrefs[:1]})")
+    page.fill("#trackText", "Your application is under process at the Embassy. Reference No: TEST12345678")
+    page.click("#trackRead")
+    page.wait_for_function("() => [...document.querySelectorAll('.history li')].some((l) => /reported by you/.test(l.textContent))", timeout=10000)
+    rep.ok(f"{label}: a pasted update is read and shown as reported by you")
+    rep.check("TEST12345678" in page.locator("#trackCard").inner_text(), f"{label}: the reference from the message is kept")
+    shot(page, f"{label}-where")
 
 
 def assistant(page: Page, rep: Report, label: str) -> None:
@@ -204,6 +295,9 @@ def main() -> int:
                 axe(page, rep, f"{label} plan", axe_src)
                 documents(page, rep, label)
                 fits(page, rep, f"{label} documents")
+                where_is_my_visa(page, rep, label)
+                fits(page, rep, f"{label} status")
+                axe(page, rep, f"{label} status", axe_src)
                 assistant(page, rep, label)
                 page.locator("[data-open-chat]:visible").first.click()
                 page.click("#langBtn")
@@ -217,6 +311,30 @@ def main() -> int:
                 rep.bad(f"{label}: stopped: {str(e).splitlines()[0]}")
                 shot(page, f"{label}-stopped")
             ctx.close()
+
+        print("\n[flow] page after page")
+        ctx = b.new_context(viewport=DESKTOP)
+        page = ctx.new_page()
+        watch(page, rep, "flow")
+        try:
+            flow(page, rep, a.base)
+        except Exception as e:  # noqa: BLE001
+            rep.bad(f"flow: stopped: {str(e).splitlines()[0]}")
+            shot(page, "flow-stopped")
+        ctx.close()
+
+        print("\n[month] trip length")
+        ctx = b.new_context(viewport=PHONE)
+        page = ctx.new_page()
+        watch(page, rep, "month")
+        page.goto(a.base + "/app?demo=1", wait_until="networkidle")
+        try:
+            trip_length(page, rep)
+        except Exception as e:  # noqa: BLE001
+            rep.bad(f"month: stopped: {str(e).splitlines()[0]}")
+            shot(page, "month-stopped")
+        shot(page, "month")
+        ctx.close()
 
         if a.token:
             print("\n[expert] desk")

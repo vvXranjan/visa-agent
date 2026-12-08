@@ -34,6 +34,12 @@ options:
       - {id: business_proof, label: "Business registration / GST proof", when: "employment in [self_employed, business_owner]"}
       - {id: sponsor_letter, label: Sponsor letter and sponsor's finances, when: "employment in [unemployed, homemaker, student]"}
       - {id: refusal_explanation, label: "Past refusal letter + what changed", when: past_refusal}
+    tracking:
+      - name: "VFS Global (UK): track your application"
+        url: https://visa.vfsglobal.com/ind/en/gbr/track-application
+        needs: [reference number from your visa centre receipt, last name]
+        confirmed: false
+        note: "UKVI also emails you when the decision is made and your passport is ready."
     notes:
       - "UK is fully eVisa since 25 Feb 2026: a digital record in a UKVI account, no passport sticker."
       - "Indians are not eligible for the UK ETA; a visitor visa is needed."
@@ -48,3 +54,6 @@ sources:
     checked_on: 2026-12-06
   - url: https://www.gov.uk/standard-visitor
     title: gov.uk Standard Visitor (official, to verify)
+  - url: https://visa.vfsglobal.com/ind/en/gbr/
+    title: VFS Global India - UK visa services (Track your application)
+    checked_on: 2026-12-08

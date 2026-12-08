@@ -79,6 +79,19 @@ class TimingRule(BaseModel):
     processing_days_max: Optional[int] = None
 
 
+class TrackingPage(BaseModel):
+    """Where a customer checks this visa's progress on an official (or officially appointed) site.
+
+    We link to these pages; we never fetch them for the customer. Most sit behind a CAPTCHA or the
+    customer's own reference, and their terms don't allow automated access."""
+    name: str                          # e.g. "VFS Global: track your application"
+    url: str
+    needs: list[str] = Field(default_factory=list)      # what the page asks for, in plain words
+    applies_to: list[str] = Field(default_factory=lambda: ["all"])   # apply_to country codes, or all
+    confirmed: bool = True             # False = follows the site's usual address pattern; an expert confirms
+    note: str = ""
+
+
 class VisaOption(BaseModel):
     """One way to enter a destination: e-visa, visa-on-arrival, sticker visa..."""
     id: str
@@ -93,6 +106,7 @@ class VisaOption(BaseModel):
     timing: TimingRule = Field(default_factory=TimingRule)
     documents: list[DocumentRequirement] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    tracking: list[TrackingPage] = Field(default_factory=list)
     priority: int = 100                # lower = preferred when several options fit
 
 
@@ -227,6 +241,9 @@ class Authorisation(BaseModel):
     rule_status: ReviewStatus
     notes: list[str] = Field(default_factory=list)
     sources: list[SourceRef] = Field(default_factory=list)   # official first
+    tracking: list[TrackingPage] = Field(default_factory=list)   # official status pages for this visa
+    processing_days_typical: Optional[int] = None
+    processing_days_max: Optional[int] = None
 
 
 class Verdict(str, Enum):

@@ -37,6 +37,11 @@ options:
       - {id: student_letter, label: "Letter from school/college + student ID", when: "employment == student"}
       - {id: invitation, label: Invitation letter from family or friends in the US, when: "purpose == family_visit"}
       - {id: refusal_explanation, label: "Past refusal details + what changed", when: past_refusal}
+    tracking:
+      - name: "US Department of State (CEAC): visa status check"
+        url: https://ceac.state.gov/ceacstattracker/status.aspx?app=niv
+        needs: ["DS-160 application ID or case number", location of your interview]
+        note: "Shows the case status, not a delivery date. 'Administrative Processing' can take weeks."
     notes:
       - "Interview waiver ('dropbox') mostly ended on 2 Sept 2025; most applicants now need an in-person interview."
       - "Since 6 Sept 2025, interviews must be booked in your home or residence country."
@@ -56,3 +61,6 @@ sources:
     checked_on: 2026-12-06
   - url: https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html
     title: State Department Global Visa Wait Times (official, to verify)
+  - url: https://ceac.state.gov/ceacstattracker/status.aspx?app=niv
+    title: US Department of State - CEAC visa status check
+    checked_on: 2026-12-08

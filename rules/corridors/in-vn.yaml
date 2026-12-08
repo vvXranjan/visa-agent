@@ -24,6 +24,11 @@ options:
       - {id: passport, label: Passport data page}
       - {id: photo, label: Photo}
       - {id: itinerary, label: "Entry and exit port, dates, address in Vietnam"}
+    tracking:
+      - name: "Vietnam Immigration Department: e-visa search"
+        url: https://evisa.gov.vn/
+        needs: [registration code from the confirmation email, email you applied with, date of birth]
+        note: "Open Search. The only official domains end in .gov.vn."
     notes:
       - "Stay length and fee to be confirmed from the official portal. Do not quote numbers until approved."
 
@@ -33,3 +38,6 @@ sources:
   - url: https://bajajfinserv.in/insurance/e-visa-countries-for-indians
     title: E-visa countries for Indians (secondary, may be outdated)
     checked_on: 2026-12-06
+  - url: https://evisa.gov.vn/
+    title: Vietnam Immigration Department - e-visa portal (status search)
+    checked_on: 2026-12-08

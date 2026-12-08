@@ -100,6 +100,7 @@ def case_detail(s) -> dict:
         "next_statuses": NEXT_STATUSES.get(s.collection["case"]["state"], []),
         "needs_appointment": needs_appointment(s),
         "consistency": s.collection.get("consistency", []),
+        "tracking_reports": s.collection.get("tracking_reports", [])[-10:],
     })
     return out
 

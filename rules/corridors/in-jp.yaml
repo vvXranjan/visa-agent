@@ -29,6 +29,11 @@ options:
       - {id: return_ticket, label: Flight booking (e-visa is for air travel only)}
       - {id: bank_statement, label: Bank statement}
       - {id: itr, label: Income tax returns, when: "employment in [salaried, self_employed, business_owner]"}
+    tracking:
+      - name: "VFS Global (Japan): track your application"
+        url: https://visa.vfsglobal.com/ind/en/jpn/
+        needs: [VFS reference number from your receipt, date of birth]
+        note: "The Embassy of Japan does not answer status enquiries; use the visa centre."
     notes:
       - "Introduced for Indians from 1 Apr 2024. Valid only for entry by air."
 
@@ -38,3 +43,6 @@ sources:
     checked_on: 2026-12-06
   - url: https://www.mofa.go.jp/j_info/visit/visa/visaonline.html
     title: MOFA Japan eVISA (official, to verify)
+  - url: https://www.in.emb-japan.go.jp/itpr_en/Visa.html
+    title: Embassy of Japan in India - visa (VFS link; embassy takes no status enquiries)
+    checked_on: 2026-12-08

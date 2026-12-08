@@ -350,6 +350,11 @@
       }
       if (c.reference) facts2.push(["Reference", c.reference]);
       if (facts2.length) h += `<dl class="facts" style="margin-top:8px">${facts2.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+      // What the customer pasted from the visa centre or portal: read by pattern, never moves the case by itself.
+      const reps = (c.tracking_reports || []).slice().reverse();
+      if (reps.length) h += `<div style="margin-top:12px;font-weight:600;font-size:13.5px">Reported by the customer</div>
+        <ul class="agent-says">${reps.map((r) => `<li><b>${esc(r.label)}</b> <small>${esc(fmtTime(r.at))}</small><br><small>"${esc(r.text)}"</small></li>`).join("")}</ul>
+        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Check it on the official tracking page, then update the status below.</p>`;
       if (c.next_statuses.length) {
         h += `<div style="margin-top:12px;font-weight:600;font-size:13.5px">Update status</div>
           <div class="row-actions"><input class="inp" id="stRef" placeholder="Reference no. (optional)" style="flex:1;min-width:140px">

@@ -64,6 +64,13 @@ options:
       - {id: return_ticket, label: Return ticket}
       - {id: accommodation, label: Hotel booking}
       - {id: bank_statement, label: Bank statement (some channels)}
+    tracking:
+      - name: "GDRFA Dubai: status tracking (visas issued in Dubai)"
+        url: https://smart.gdrfad.gov.ae/
+        needs: [application number, reference number]
+      - name: "ICP: track your application (other emirates)"
+        url: https://smartservices.icp.gov.ae/
+        needs: [application number, reference number]
     notes:
       - "Default route for Indians without a qualifying visa."
 
@@ -83,3 +90,6 @@ sources:
   - url: https://www.godigit.com/international-travel-insurance/visa/dubai-tourist-visa-for-indians
     title: Dubai visa fees for Indians (VoA AED 100 / 250)
     checked_on: 2026-12-06
+  - url: https://u.ae/en/information-and-services/visa-and-emirates-id/track-visa-application-and-validity
+    title: UAE Government portal - track visa application (GDRFA for Dubai, ICP for other emirates)
+    checked_on: 2026-12-08

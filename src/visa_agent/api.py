@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .channels import whatsapp
 from .conversation.flow import DiscoveryChat
@@ -55,7 +55,7 @@ app.mount("/mcp/", _mcp_app)
 import time as _time  # noqa: E402
 from collections import defaultdict, deque  # noqa: E402
 
-_LIMITS = {"/chat": 60, "/upload": 20, "/expert/login": 10, "/webhook/whatsapp": 300, "/mcp": 120, "/mcp/": 120}   # requests per minute per IP
+_LIMITS = {"/chat": 60, "/upload": 20, "/my/track": 20, "/expert/login": 10, "/webhook/whatsapp": 300, "/mcp": 120, "/mcp/": 120}   # requests per minute per IP
 # Load tests and demos from one machine can raise them: VISA_AGENT_RATE_LIMIT_SCALE=20
 _LIMITS = {k: int(v * float(__import__("os").environ.get("VISA_AGENT_RATE_LIMIT_SCALE", "1"))) for k, v in _LIMITS.items()}
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
@@ -199,6 +199,7 @@ def _state(bot, user_id: str, replies: list[str]) -> dict:
     if s.collection:
         from .appointments.board import SlotBoard, matches, wants
         from .journey.customer import needs_appointment
+        from .journey.insight import insight
         need = wants(s)
         collection = {
             "history": [{"state": e["to_state"], "at": e["at"]} for e in s.collection["case"]["history"]],
@@ -215,6 +216,7 @@ def _state(bot, user_id: str, replies: list[str]) -> dict:
                        "expert": (i.get("expert") or {}).get("decision")} for i in s.collection["items"]],
             "consistency": [{k: f[k] for k in ("code", "severity", "message")} for f in s.collection.get("consistency", [])],
             "money": _money_view(s),
+            "insight": insight(s, today=s.now()),
         }
     from .expert.review import pop_outbox
     updates = pop_outbox(s) if s.outbox else []
@@ -236,6 +238,36 @@ def my_pack(user_id: str, key: str) -> Response:
     data = get_chat().collector.store.get(s.collection["pack"]["file"]["path"])
     return Response(content=data, media_type="application/pdf",
                     headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="visa-pack.pdf"'})
+
+
+class TrackIn(BaseModel):
+    user_id: str
+    key: str
+    text: str = Field(max_length=2000)
+
+
+@app.post("/my/track")
+def my_track(body: TrackIn) -> dict:
+    """The customer pastes a status SMS or email from the visa centre or portal. We read the stage
+    from its wording and record it as "reported by you"; only our expert moves the case itself."""
+    import hmac
+    from datetime import datetime, timezone
+    from .journey.updates import read_update
+    bot = get_chat()
+    s = bot.store.get(body.user_id)
+    if not hmac.compare_digest(body.key, s.access_key) or not s.collection:
+        raise HTTPException(status_code=404, detail="Not found")
+    found = read_update(body.text)
+    if not found:
+        return {**_state(bot, body.user_id, []), "read": None}
+    report = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "stage": found["stage"],
+              "label": found["label"], "meaning": found["meaning"], "text": " ".join(body.text.split())[:280]}
+    s.collection.setdefault("tracking_reports", []).append(report)
+    s.collection["tracking_reports"] = s.collection["tracking_reports"][-20:]
+    if found.get("reference") and not s.collection.get("reference"):
+        s.collection["reference"] = found["reference"]
+    bot.store.save(s)
+    return {**_state(bot, body.user_id, []), "read": report}
 
 
 @app.get("/updates")

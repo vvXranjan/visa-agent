@@ -164,6 +164,9 @@ class DiscoveryEngine:
                 notes=notes,
                 sources=sorted((SourceRef(url=x.url, title=x.title, official=x.official, checked_on=x.checked_on)
                                 for x in corridor.sources), key=lambda r: not r.official),
+                tracking=[t for t in option.tracking if "all" in t.applies_to or apply_to.upper() in t.applies_to],
+                processing_days_typical=option.timing.processing_days_typical,
+                processing_days_max=option.timing.processing_days_max or option.timing.processing_days_typical,
             ))
 
         if main:

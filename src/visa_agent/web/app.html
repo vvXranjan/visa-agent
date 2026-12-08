@@ -63,14 +63,50 @@
   .linkish { background: none; border: 0; padding: 0; color: var(--navy-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
   .card { background: var(--sheet); border-radius: 16px; padding: 22px; }
+  .where small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 2px; }
+  .where h2 { margin: 0 0 6px; font-size: clamp(24px, 2.4vw, 30px); }
+  .where p { margin: 0; color: var(--ink); }
+  .eta { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--paper, #f6f7f9); border: 1px solid var(--rule); }
+  .eta .lbl { font-size: 13px; color: var(--muted); }
+  .eta .when { font-family: var(--serif); font-size: clamp(22px, 2.2vw, 28px); color: var(--navy); margin: 2px 0; }
+  .eta .basis { font-size: 13.5px; color: var(--muted); }
+  .vs { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .vs.on_time { background: var(--go-soft); color: var(--go); } .vs.tight { background: var(--care-soft); color: var(--care); } .vs.late { background: var(--stop-soft); color: #8a2620; }
+  .obstacles { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .obstacles li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border-left: 4px solid var(--rule); background: var(--paper, #f6f7f9); }
+  .obstacles li.block { border-left-color: var(--stop); } .obstacles li.warn { border-left-color: var(--care); } .obstacles li.info { border-left-color: var(--navy-3); }
+  .obstacles b { font-size: 15px; } .obstacles p { grid-column: 1; margin: 0; font-size: 14px; color: var(--muted); }
+  .obstacles .btn { grid-row: 1 / span 2; grid-column: 2; }
+  .clear { color: var(--go); font-weight: 600; margin: 0; }
+  .trackpage { padding: 12px 0; border-top: 1px solid var(--rule-2); } .trackpage:first-of-type { border-top: 0; padding-top: 0; }
+  .trackpage b { display: block; } .trackpage p { margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
+  .paste textarea { width: 100%; min-height: 88px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; font: inherit; font-size: 14.5px; resize: vertical; background: #fff; }
+  .reported { color: var(--muted); font-size: 13px; }
 
   /* ---------- wizard ---------- */
   .wiz > * { min-width: 0; }
   .wiz { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
   .wiz-main { background: var(--sheet); border-radius: 20px; overflow: hidden; }
-  .wiz-progress { display: flex; gap: 4px; padding: 18px 26px 0; }
-  .wiz-progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--rule-2); }
-  .wiz-progress i.on { background: var(--gold); }
+  .stages { display: flex; gap: 6px; padding: 18px 26px 0; margin: 0; list-style: none; }
+  .stages li { flex: 1; min-width: 0; }
+  .stages li::before { content: ""; display: block; height: 4px; border-radius: 4px; background: var(--rule-2); margin-bottom: 7px; }
+  .stages li.done::before { background: var(--gold); }
+  .stages li.now::before { background: linear-gradient(90deg, var(--gold) var(--part, 50%), var(--rule-2) var(--part, 50%)); }
+  .stages li span { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stages li.now span, .stages li.done span { color: var(--ink); font-weight: 600; }
+  .review { display: grid; gap: 14px; }
+  .rv-group { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+  .rv-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--sheet); }
+  .rv-head h3 { margin: 0; font-size: 15px; }
+  .rv-group dl { margin: 0; padding: 4px 14px 10px; display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; gap: 0 12px; }
+  .rv-group dt, .rv-group dd { padding: 9px 0; border-bottom: 1px solid var(--rule-2); margin: 0; font-size: 14.5px; }
+  .rv-group dt { color: var(--muted); }
+  .rv-group dd.v { color: var(--ink); font-weight: 500; }
+  .rv-group dd.e { text-align: right; }
+  .rv-group dl > :nth-last-child(-n+3) { border-bottom: 0; }
+  .rv-group .missing { color: #9a2d1a; font-weight: 600; }
+  .rv-note { padding: 10px 12px; border-radius: 10px; background: #fdf3e1; color: #6b4708; font-size: 14px; line-height: 1.45; }
+  .rv-ok { font-size: 14px; color: var(--muted); }
   .wiz-body { padding: 22px 26px 8px; min-height: 360px; }
   .wiz-count { font-size: 13.5px; color: var(--muted); margin: 0 0 4px; }
   .wiz-body h2 { font-size: clamp(24px, 2.6vw, 30px); margin-bottom: 4px; }
@@ -101,6 +137,11 @@
   .stepper { display: inline-flex; align-items: center; background: var(--sheet); border-radius: 10px; border: 1.5px solid var(--rule); }
   .stepper button { border: 0; background: none; width: 34px; height: 34px; font-size: 18px; color: var(--navy); }
   .stepper output { min-width: 64px; text-align: center; font-weight: 600; font-size: 14.5px; }
+  .stepper .nights { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 2px; font-weight: 600; font-size: 14.5px; color: var(--ink); }
+  .stepper .nights input { width: 3.2em; padding: 4px 2px; text-align: center; font: inherit; color: inherit; background: var(--paper, #fff); border: 1px solid var(--rule); border-radius: 6px; -moz-appearance: textfield; }
+  .stepper .nights input::-webkit-inner-spin-button, .stepper .nights input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .long-note { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fdf3e1; color: #6b4708; font-size: 14px; line-height: 1.45; }
+  .fit-btn { margin-top: 10px; }
   .x { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; }
   .x:hover { background: var(--rule-2); color: var(--ink); }
   .empty-stops { border: 1.5px dashed var(--rule); border-radius: 14px; padding: 18px; color: var(--muted); text-align: center; margin-top: 18px; }
@@ -368,7 +409,13 @@
     .bar .tab .dot { position: absolute; top: 4px; right: calc(50% - 18px); margin: 0; }
     .wiz-body { padding: 18px 18px 6px; min-height: 0; }
     .wiz-foot { padding: 14px 18px 18px; }
-    .wiz-progress { padding: 16px 18px 0; }
+    .stages { padding: 16px 18px 0; }
+    .obstacles li { grid-template-columns: 1fr; }
+    .obstacles .btn { grid-row: auto; grid-column: 1; justify-self: start; margin-top: 6px; }
+    .rv-group dl { grid-template-columns: 1fr auto; }
+    .rv-group dt { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; font-size: 13px; }
+    .rv-group dl > :nth-last-child(-n+3) { border-bottom: 1px solid var(--rule-2); }
+    .rv-group dl > :nth-last-child(-n+2) { border-bottom: 0; }
     .dates { grid-template-columns: 1fr; }
     .options.two { grid-template-columns: 1fr 1fr; }
     .options { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -560,14 +607,49 @@
   const hasUAE = () => W.stops.some((s) => s.code === "AE");
   const hasSch = () => W.stops.some((s) => isSchengen(s.code));
   function screens() {
-    return ["where", "when", "why", "work", "age", "passport"].concat(hasUAE() ? ["held"] : [], hasSch() ? ["schengen"] : [], ["refusal"]);
+    return ["where", "when", "why", "work", "age", "passport"].concat(hasUAE() ? ["held"] : [], hasSch() ? ["schengen"] : [], ["refusal", "review"]);
   }
+  // The four stages a customer goes through, in order. Every question belongs to one.
+  const STAGES = [["Your trip", ["where", "when", "why"]], ["About you", ["work", "age", "passport"]],
+                  ["Travel history", ["held", "schengen", "refusal"]], ["Review", ["review"]]];
+  const stageOf = (name) => STAGES.findIndex(([, l]) => l.includes(name));
+  // The furthest page a customer may open: the first one not answered yet (no skipping ahead).
+  const reachable = () => { const l = screens(); const i = l.findIndex((n) => n !== "review" && !screenValid(n)); return i < 0 ? l.length - 1 : i; };
+
+  // Every answer is kept on this device as soon as it changes, so a refresh or a closed tab loses nothing.
+  // Nothing goes to the server until "Check my visa" on the review page.
+  const WKEY = () => "va_wizard:" + USER;
+  const SAVED = ["screen", "stops", "depart", "ret", "purpose", "job", "age", "issued", "expires", "heldNone", "held", "schengen", "refusal", "backToReview"];
+  function saveWizard() {
+    try { localStorage.setItem(WKEY(), JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, W[k]])))); } catch (e) {}
+  }
+  function loadWizard() {
+    try { const v = JSON.parse(localStorage.getItem(WKEY()) || "null"); if (v && Array.isArray(v.stops)) { Object.assign(W, v); return true; } } catch (e) {}
+    return false;
+  }
+  function clearWizard() { try { localStorage.removeItem(WKEY()); } catch (e) {} }
+
+  // Move to a page of the wizard. Each page has its own address (#trip/when), so the browser's
+  // Back and Forward buttons move between pages and a refresh stays on the same page.
+  function toScreen(i, {push = true} = {}) {
+    const l = screens();
+    W.screen = Math.max(0, Math.min(i, reachable(), l.length - 1));
+    W.error = W.screen === l.indexOf(SCREEN_OF[W.errorKey]) ? W.error : null;
+    saveWizard();
+    const url = "#trip/" + l[W.screen];
+    try { push && location.hash !== url ? history.pushState(null, "", url) : history.replaceState(null, "", url); } catch (e) {}
+    render();
+    const h = document.querySelector(".wiz-body h2"); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+    window.scrollTo({top: 0});
+  }
+  const toName = (name, opts) => toScreen(Math.max(0, screens().indexOf(name)), opts);
   const SCREEN_OF = {stops: "where", dates: "when", purpose: "why", employment: "work", age: "age", passport: "passport", held: "held", schengen_count: "schengen", refusal: "refusal"};
 
   function resetWizard() {
     Object.assign(W, {screen: 0, stops: [], depart: "", ret: "", purpose: "", job: "", age: 30, issued: "", expires: "",
-                      heldNone: null, held: [], schengen: null, refusal: null, error: null, errorKey: null});
+                      heldNone: null, held: [], schengen: null, refusal: null, error: null, errorKey: null, backToReview: false});
     accepted = {};
+    clearWizard();
     const t = new Date(); const a = new Date(t); a.setDate(t.getDate() + 60); const b = new Date(a); b.setDate(a.getDate() + 7);
     W.depart = isoOf(a); W.ret = isoOf(b);
   }
@@ -583,6 +665,7 @@
       case "held": return W.heldNone === true || (W.held.length > 0 && W.held.every((h) => h.code && h.year));
       case "schengen": return W.schengen !== null;
       case "refusal": return W.refusal !== null;
+      case "review": return screens().every((n) => n === "review" || screenValid(n));
     }
     return true;
   }
@@ -633,6 +716,9 @@
             W.error = firstPara(data.replies[data.replies.length - 1]);
             W.errorKey = key;
             W.screen = Math.max(0, screens().indexOf(SCREEN_OF[key]));
+            W.backToReview = true;
+            saveWizard();
+            try { history.replaceState(null, "", "#trip/" + screens()[W.screen]); } catch (e) {}
             S = data;
             return;
           }
@@ -642,6 +728,8 @@
         }
         S = data;
         editing = false;
+        W.backToReview = false;
+        if (data.step === "done" || data.step === "consent") { clearWizard(); try { history.replaceState(null, "", "#trip"); } catch (e) {} }
         if (data.step !== "done" && data.step !== "consent") {
           W.error = "We need one more detail. Open the assistant to answer it.";
           for (const r of data.replies || []) logMsg(r, "bot");
@@ -666,6 +754,19 @@
   const ALIASES = {AE: ["united arab emirates", "emirates", "dubai", "abu dhabi"], GB: ["united kingdom", "britain", "great britain", "england", "london", "scotland"],
                    US: ["united states", "america", "us"], KR: ["korea", "seoul"], CZ: ["czech republic"], NL: ["holland", "amsterdam"],
                    TR: ["turkiye", "türkiye", "istanbul"], CH: ["swiss"], LA: ["lao"], VN: ["viet nam"], TH: ["bangkok"], SG: ["singapore"]};
+  const MAX_NIGHTS = 180;   // the engine explains anything past Schengen's 90 days; don't hide it by capping
+  const clampNights = (v) => Math.max(1, Math.min(MAX_NIGHTS, Math.round(v) || 1));
+  // Share a trip of n nights over the stops, keeping their proportions (the last stop takes the rounding).
+  function spreadNights(n) {
+    const k = W.stops.length, sum = W.stops.reduce((a, s) => a + s.nights, 0) || k;
+    if (!k || n < k) { W.stops.forEach((s) => s.nights = 1); return; }
+    let left = n;
+    W.stops.forEach((s, i) => {
+      const share = i === k - 1 ? left : Math.max(1, Math.round(n * s.nights / sum));
+      s.nights = clampNights(Math.min(share, left - (k - 1 - i)));
+      left -= s.nights;
+    });
+  }
   function addStop(code) {
     const c = countries.find((x) => x.code === code);
     if (!c || W.stops.some((s) => s.code === code)) return;
@@ -690,15 +791,18 @@
       ? `<div class="err" role="alert">${esc(W.error)}${W.errorKey === "age" ? `<br><button class="btn quiet" type="button" id="ageSure">Yes, the age is right</button>` : ""}</div>`
       : W.error && !W.errorKey ? `<div class="err" role="alert">${esc(W.error)}</div>` : "";
     let body = "";
-    const head = (title, hint) => `<p class="wiz-count">Question ${W.screen + 1} of ${list.length}</p><h2>${title}</h2><p class="hint">${hint}</p>${err}`;
+    const qs = list.filter((n) => n !== "review");
+    const head = (title, hint) => `<p class="wiz-count">${name === "review" ? "Last step" : `${esc(STAGES[stageOf(name)][0])} · question ${qs.indexOf(name) + 1} of ${qs.length}`}</p><h2>${title}</h2><p class="hint">${hint}</p>${err}`;
     if (name === "where") {
-      body = head("Where are you going?", "Add every country you'll stay in, in order. Then set the nights in each.") +
+      body = head("Where are you going?", "Add every country you'll stay in, in order. Then type the nights in each, or use − and +.") +
         `<div class="search">${ico("globe", 20)}<input id="cq" placeholder="Search a country" aria-label="Search a country" role="combobox" aria-expanded="false" aria-controls="sug" autocomplete="off"><div class="suggest" id="sug" hidden role="listbox"></div></div>` +
         (W.stops.length ? "" : `<div class="popular"><span>Popular:</span>${POPULAR.map((c) => { const x = countries.find((k) => k.code === c); return x ? `<button class="chip-btn" type="button" data-add="${c}">${esc(x.name)}</button>` : ""; }).join("")}</div>`) +
         (W.stops.length ? `<div class="stops">${W.stops.map((s, i) => `<div class="stop-row"><span class="n">${i + 1}</span><span class="nm">${esc(s.name)}<small>${isSchengen(s.code) ? "Schengen" : (countries.find((c) => c.code === s.code) || {}).covered ? "&nbsp;" : "A visa expert will check this one"}</small></span>
-          <span class="stepper"><button type="button" data-n="${i}" data-d="-1" aria-label="Fewer nights in ${esc(s.name)}">−</button><output>${s.nights} night${s.nights === 1 ? "" : "s"}</output><button type="button" data-n="${i}" data-d="1" aria-label="More nights in ${esc(s.name)}">+</button></span>
+          <span class="stepper"><button type="button" data-n="${i}" data-d="-1" aria-label="Fewer nights in ${esc(s.name)}">−</button><label class="nights"><input type="number" inputmode="numeric" min="1" max="${MAX_NIGHTS}" value="${s.nights}" data-ni="${i}" aria-label="Nights in ${esc(s.name)}"> night${s.nights === 1 ? "" : "s"}</label><button type="button" data-n="${i}" data-d="1" aria-label="More nights in ${esc(s.name)}">+</button></span>
           <button class="x" type="button" data-rm="${i}" aria-label="Remove ${esc(s.name)}">✕</button></div>`).join("")}</div>`
-          : `<div class="empty-stops">Your stops show here.</div>`);
+          : `<div class="empty-stops">Your stops show here.</div>`) +
+        (() => { const sch = W.stops.filter((s) => isSchengen(s.code)).reduce((a, s) => a + s.nights, 0);
+          return sch > 90 ? `<div class="long-note" role="note"><b>${sch} nights in Schengen.</b> A short-stay Schengen visa allows 90 days at most. Longer stays need a national (long-stay) visa from the country you stay in. Continue and a visa expert will check the right visa.</div>` : ""; })();
     } else if (name === "when") {
       const n = W.depart && W.ret ? days(W.depart, W.ret) : 0;
       const sum = W.stops.reduce((a, s) => a + s.nights, 0);
@@ -706,7 +810,8 @@
       body = head("When do you travel?", "The day you leave India and the day you come back.") +
         `<div class="dates"><label class="field">Leaving India<input type="date" id="dDep" value="${esc(W.depart)}" min="${isoOf(new Date())}"></label>
          <label class="field">Back in India<input type="date" id="dRet" value="${esc(W.ret)}" min="${esc(W.depart || isoOf(new Date()))}"></label></div>` +
-        (n > 0 ? `<div class="trip-len${off ? " warn" : ""}"><b>${n} night${n === 1 ? "" : "s"} away.</b> ${off ? `Your stops add up to ${sum}. Go back and change the nights if that's wrong.` : "Matches your stops."}</div>` : "");
+        (n > 0 ? `<div class="trip-len${off ? " warn" : ""}"><b>${n} night${n === 1 ? "" : "s"} away.</b> ${off ? `Your stops add up to ${sum}.` : "Matches your stops."}</div>` +
+          (off ? `<button class="btn quiet fit-btn" type="button" id="fitStops">Spread ${n} nights over your ${W.stops.length} stops</button>` : "") : "");
     } else if (name === "why") {
       body = head("What's the main reason for the trip?", "Pick the one that best fits. It decides the visa type.") +
         `<div class="options">${PURPOSES.map(([v, , l, d, ic]) => `<button class="opt" type="button" data-pick="purpose" data-v="${v}" aria-pressed="${W.purpose === v}">${ico(ic, 24)}<b>${l}</b><small>${d}</small></button>`).join("")}</div>
@@ -737,15 +842,52 @@
       body = head("Has any country ever refused you a visa?", "Be honest. Hiding a refusal is a common reason for a new refusal.") +
         `<div class="options two"><button class="opt" type="button" data-pick="refusal" data-v="no" aria-pressed="${W.refusal === false}"><b>No, never</b></button>
          <button class="opt" type="button" data-pick="refusal" data-v="yes" aria-pressed="${W.refusal === true}"><b>Yes</b><small>Our expert will look at it with you</small></button></div>`;
+    } else if (name === "review") {
+      body = head("Check your answers", "This is everything you told us. Change anything with Edit, then check your visa.") + reviewHTML();
     }
-    const last = W.screen === list.length - 1;
+    const last = name === "review";
     const ok = screenValid(name);
+    const st = stageOf(name);
+    const inStage = STAGES[st][1].filter((n) => list.includes(n));
+    const part = Math.round(100 * (inStage.indexOf(name) + 1) / (inStage.length + 1));
+    const nextLabel = last ? "Check my visa" : W.backToReview ? "Save and back to review" : "Continue";
     return `<div class="wiz"><div class="wiz-main">
-      <div class="wiz-progress" aria-hidden="true">${list.map((_, i) => `<i class="${i <= W.screen ? "on" : ""}"></i>`).join("")}</div>
+      <ol class="stages" aria-label="Steps">${STAGES.map(([l], i) => `<li class="${i < st ? "done" : i === st ? "now" : ""}" ${i === st ? `aria-current="step" style="--part:${last ? 100 : part}%"` : ""}><span>${i + 1}. ${esc(l)}</span></li>`).join("")}</ol>
       <div class="wiz-body">${body}</div>
       <div class="wiz-foot">${W.screen ? `<button class="btn quiet" type="button" id="back">Back</button>` : `<span></span>`}
-        <button class="btn ${last ? "gold" : "primary"}" type="button" id="next" ${ok ? "" : "disabled"}>${last ? "Check my visa" : "Continue"}</button></div>
+        <button class="btn ${last ? "gold" : "primary"}" type="button" id="next" ${ok ? "" : "disabled"}>${nextLabel}</button></div>
     </div>${ticketHTML()}</div>`;
+  }
+
+  // The review page: every answer, grouped by stage, each with an Edit link back to its page.
+  function reviewHTML() {
+    const list = screens();
+    const nightsAway = W.depart && W.ret ? days(W.depart, W.ret) : 0;
+    const sum = W.stops.reduce((a, s) => a + s.nights, 0);
+    const heldText = W.heldNone ? "None" : W.held.map((h) => `${(HELD_OPTS.find((o) => o[0] === h.code) || [, h.code])[1]} visa, valid until ${h.year}`).join("; ");
+    const rows = {
+      where: ["Countries", W.stops.map((s) => `${s.name}: ${s.nights} night${s.nights === 1 ? "" : "s"}`).join(", ")],
+      when: ["Dates", W.depart && W.ret ? `${longDate(W.depart)} to ${longDate(W.ret)} (${nightsAway} night${nightsAway === 1 ? "" : "s"})` : ""],
+      why: ["Reason", W.purpose ? PURPOSES.find((p) => p[0] === W.purpose)[2] : ""],
+      work: ["Work", W.job ? JOBS.find((j) => j[0] === W.job)[2] : ""],
+      age: ["Age", W.age === "" ? "" : `${W.age} years`],
+      passport: ["Passport", W.expires ? `${W.issued ? "Issued " + longDate(W.issued) + ", e" : "E"}xpires ${longDate(W.expires)}` : ""],
+      held: ["Visas you hold", W.heldNone === null ? "" : heldText],
+      schengen: ["Schengen visas, last 3 years", W.schengen === null ? "" : ["None", "One", "Two", "Three or more"][W.schengen]],
+      refusal: ["Ever refused a visa", W.refusal === null ? "" : W.refusal ? "Yes" : "No"],
+    };
+    const notes = [];
+    if (nightsAway > 0 && Math.abs(nightsAway - sum) > 1) notes.push(`Your countries add up to ${sum} nights, but your dates are ${nightsAway} nights. Edit one of them so they match.`);
+    if (W.expires && W.ret && days(W.ret, W.expires) < 183) notes.push("Your passport ends less than 6 months after you return. Many countries refuse this.");
+    const groups = STAGES.slice(0, 3).map(([title, names], gi) => {
+      const shown = names.filter((n) => list.includes(n));
+      return `<section class="rv-group" aria-labelledby="rv${gi}"><div class="rv-head"><h3 id="rv${gi}">${gi + 1}. ${esc(title)}</h3></div><dl>${shown.map((n) => {
+        const [k, v] = rows[n];
+        return `<dt>${esc(k)}</dt><dd class="v">${v ? esc(v) : `<span class="missing">Not answered</span>`}</dd><dd class="e"><button class="linkish" type="button" data-edit="${n}" aria-label="Edit ${esc(k)}">Edit</button></dd>`;
+      }).join("")}</dl></section>`;
+    }).join("");
+    return `<div class="review">${groups}${notes.map((t) => `<div class="rv-note" role="note">${esc(t)}</div>`).join("")}
+      <p class="rv-ok">When you press Check my visa, these answers are sent to work out your visa, fees and dates. Nothing is filed anywhere.</p></div>`;
   }
 
   function ticketHTML() {
@@ -760,7 +902,7 @@
     return `<aside class="summary"><div class="ticket"><div class="ticket-head"><small>YOUR TRIP</small><div class="route">${esc(route)}</div></div>
       <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") || `<dt>Nothing yet</dt><dd></dd>`}</dl>
       <div class="mrz" aria-hidden="true">${esc(mrzLine())}</div></div>
-      <p>Your answers stay on this device until you press Check my visa.</p></aside>`;
+      <p>Each answer is saved on this device as you go. Nothing is sent until you press Check my visa on the review page.</p></aside>`;
   }
   const mrzLine = () => ("P<INDVISA<" + (W.stops.map((s) => s.code).join("<") || "PLANNING") + "<<" + (W.depart || "").replaceAll("-", "").slice(2)).padEnd(60, "<").slice(0, 60);
 
@@ -768,17 +910,20 @@
     if (running) return;
     const list = screens(), name = list[W.screen];
     const nx = $("next"), bk = $("back");
-    const recheck = () => { if (nx) nx.disabled = !screenValid(name); };
-    if (bk) bk.onclick = () => { W.screen--; W.error = null; render(); };
+    const recheck = () => { if (nx) nx.disabled = !screenValid(name); saveWizard(); };
+    // Forward: the next page, or back to the review page when the customer came from there to edit.
+    const forward = () => (W.backToReview ? toName("review") : toScreen(W.screen + 1));
+    if (bk) bk.onclick = () => { W.backToReview = false; toScreen(W.screen - 1); };
     if (nx) nx.onclick = () => {
       if (!screenValid(name)) return;
-      if (W.screen === list.length - 1) {
+      if (name === "review") {
         if (S && S.collection) return confirmModal("Plan a new trip?", "Checking a new trip starts a new visa file. The documents you sent for your current trip will be deleted.", "Start new trip", runWizard);
         return runWizard();
       }
-      W.screen++; render();
-      const h = document.querySelector(".wiz-body h2"); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+      forward();
     };
+    document.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => { W.backToReview = true; toName(b.dataset.edit); });
+    saveWizard();
     const sure = $("ageSure");
     if (sure) sure.onclick = () => { W.error = null; runWizard(); };
 
@@ -809,13 +954,24 @@
         o.forEach((b, i) => b.classList.toggle("on", i === act));
       };
       document.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => { addStop(b.dataset.add); render(); });
-      document.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { const s = W.stops[+b.dataset.n]; s.nights = Math.max(1, Math.min(90, s.nights + +b.dataset.d)); render(); });
+      document.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { const s = W.stops[+b.dataset.n]; s.nights = clampNights(s.nights + +b.dataset.d); render(); });
+      // Typed nights: a one-month stay is "30", not 23 taps on +.
+      document.querySelectorAll("[data-ni]").forEach((inp) => {
+        // One path only: Enter blurs, blur fires "change", change redraws once (two redraws race and throw).
+        inp.onchange = () => {
+          const s = W.stops[+inp.dataset.ni], v = clampNights(parseInt(inp.value, 10));
+          if (s && v !== s.nights) { s.nights = v; render(); } else inp.value = s ? s.nights : inp.value;
+        };
+        inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
+        inp.onfocus = () => inp.select();
+      });
       document.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { W.stops.splice(+b.dataset.rm, 1); render(); });
       if (!W.stops.length) q.focus();
     }
     if (name === "when") {
       // With one stop, the nights there are the whole trip: follow the dates.
-      const fit = () => { if (W.stops.length === 1 && W.depart && W.ret && W.ret > W.depart) W.stops[0].nights = Math.min(90, days(W.depart, W.ret)); };
+      const fit = () => { if (W.stops.length === 1 && W.depart && W.ret && W.ret > W.depart) W.stops[0].nights = clampNights(days(W.depart, W.ret)); };
+      if ($("fitStops")) $("fitStops").onclick = () => { spreadNights(days(W.depart, W.ret)); render(); };
       $("dDep").onchange = (e) => { W.depart = e.target.value; if (W.ret && W.ret < W.depart) W.ret = W.depart; fit(); render(); };
       $("dRet").onchange = (e) => { W.ret = e.target.value; fit(); render(); };
     }
@@ -823,8 +979,9 @@
       const k = b.dataset.pick, v = b.dataset.v;
       if (k === "refusal") W.refusal = v === "yes"; else if (k === "schengen") W.schengen = +v; else W[k] = v;
       render();
+      saveWizard();
       // single-tap choices move on by themselves
-      setTimeout(() => { if (!running && screens()[W.screen] === name && W.screen < screens().length - 1) { W.screen++; render(); } }, 220);
+      setTimeout(() => { if (!running && screens()[W.screen] === name && name !== "review") forward(); }, 220);
     });
     if (name === "age") {
       const inp = $("ageIn");
@@ -951,7 +1108,7 @@
   function bindPlan() {
     const sd = $("startDocs");
     if (sd) sd.onclick = () => say("START", "Start my documents").then(() => { if (S && S.collection) go("docs"); });
-    $("editTrip").onclick = () => { seedFromTrip(S.trip); W.screen = 0; W.error = null; editing = true; render(); };
+    $("editTrip").onclick = () => { seedFromTrip(S.trip); W.error = null; editing = true; W.backToReview = false; toName("review"); };
   }
   let editing = false;
 
@@ -1163,31 +1320,83 @@
   // ---------------- status ----------------
   function statusHTML() {
     const col = S && S.collection;
-    if (!col) return emptyHTML("status", "Status", "Once you start your documents, you can follow every step of your application here.", "Check my trip", "trip");
-    const st = col.case_state;
-    const steps = [["Documents", "You send them, we check each one", ["collecting"]],
-                   ["Expert review", "A visa expert checks the whole file", ["docs_complete", "in_review"]]]
-      .concat(col.needs_appointment ? [["Appointment", "You book, we prepare your pack", ["ready_to_file", "slot_booked"]]] : [["File ready", "We prepare your application", ["ready_to_file"]]])
-      .concat([["With the consulate", "Submitted. They decide.", ["submitted", "biometrics_done", "more_info_requested"]],
-               ["Decision", "Approved, or our expert calls you", ["approved", "refused"]],
-               ["Passport back", "Visa in hand", ["delivered", "closed"]]]);
-    const at = steps.findIndex((s) => s[2].includes(st));
-    const now = at < 0 ? 0 : at;
-    const SUB = {more_info_requested: "The consulate asked for more. See Documents.", refused: "Refused. Our expert will contact you about next steps.", approved: "Approved. We'll tell you when your passport is ready.", slot_booked: "Appointment booked."};
-    let h = `<div class="view-head"><div><h1>Status</h1><p>${esc(routeText())}</p></div></div><div class="grid2"><div class="card"><h2>Your application</h2><ol class="journey">` +
-      steps.map(([t, d], i) => `<li class="${i < now || ["delivered", "closed"].includes(st) ? "done" : i === now ? "now" : ""}"><span class="mk">${i < now ? ico("check", 16) : i + 1}</span><div><b>${esc(t)}</b><p>${esc(i === now && SUB[st] ? SUB[st] : d)}</p></div></li>`).join("") + `</ol></div><div style="display:grid;gap:16px;align-content:start">`;
-    if (col.reference) h += `<div class="card"><h2>Reference number</h2><span class="ref">${esc(col.reference)}</span><p class="fine" style="margin-bottom:0">Use this on the visa centre's tracking page.</p></div>`;
+    if (!col) return emptyHTML("status", "Where is my visa", "Once you start your documents, you can follow every step of your application here.", "Check my trip", "trip");
+    const ins = col.insight || {};
+    const ACT = {docs: ["Go to documents", "docs"], appt: ["Book appointment", "appt"], trip: ["Change trip", "trip"]};
+    const VS = {on_time: (d) => `Before your trip on ${fmt(d)}`, tight: (d) => `Close to your trip on ${fmt(d)}`, late: (d) => `May be after your trip on ${fmt(d)}`};
+    let h = `<div class="view-head"><div><h1>Where is my visa</h1><p>${esc(routeText())}</p></div></div><div class="grid2"><div style="display:grid;gap:16px;align-content:start">`;
+
+    // Where it is, and when
+    h += `<div class="card where"><small>Right now${ins.visa ? " · " + esc(ins.visa) : ""}</small><h2>${esc(ins.headline || "In progress")}</h2><p>${esc(ins.next || "")}</p>`;
+    if (ins.eta) {
+      const e = ins.eta, same = e.from === e.to;
+      h += `<div class="eta"><div class="lbl">Expected decision</div><div class="when">${same ? esc(fmt(e.from)) : `${esc(fmt(e.from, {day: "numeric", month: "short"}))} to ${esc(fmt(e.to))}`}</div>
+        <div class="basis">${e.typical_days === e.max_days ? `About ${e.typical_days} days` : `Usually ${e.typical_days} days, up to ${e.max_days}`} ${esc(e.basis)}.</div>
+        ${e.depart && VS[e.status] ? `<span class="vs ${e.status}">${esc(VS[e.status](e.depart))}</span>` : ""}</div>`;
+    } else if (["approved", "delivered", "closed"].includes(ins.state)) {
+      h += `<div class="eta"><div class="lbl">Decision</div><div class="when">Approved</div></div>`;
+    }
+    h += `</div>`;
+
+    // What is holding it up
+    const obs = ins.obstacles || [];
+    h += `<div class="card"><h2>What's holding it up</h2>` + (obs.length
+      ? `<ul class="obstacles">${obs.map((o) => `<li class="${o.severity}"><b>${esc(o.title)}</b>${o.action === "track"
+          ? `<a class="btn quiet" href="#trackCard" data-scroll="trackCard">Check status</a>`
+          : o.action && ACT[o.action] ? `<button class="btn quiet" type="button" data-go="${ACT[o.action][1]}">${ACT[o.action][0]}</button>` : ""}${o.detail ? `<p>${esc(o.detail)}</p>` : ""}</li>`).join("")}</ul>`
+      : `<p class="clear">Nothing is holding it up right now.</p>`) + `</div>`;
+
+    // The journey
+    const st = ins.stages || [];
+    h += `<div class="card"><h2>Your application</h2><ol class="journey">` + st.map((x, i) =>
+      `<li class="${x.state === "done" ? "done" : x.state === "now" ? "now" : ""}"><span class="mk">${x.state === "done" ? ico("check", 16) : i + 1}</span><div><b>${esc(x.title)}</b>${x.state === "now" ? `<p>${esc(ins.next || "")}</p>` : ""}</div></li>`).join("") + `</ol></div>`;
+    h += `</div><div style="display:grid;gap:16px;align-content:start">`;
+
+    // Official tracking
+    const tp = ins.tracking || [];
+    h += `<div class="card" id="trackCard"><h2>Track on the official site</h2>`;
+    if (col.reference) h += `<p class="fine" style="margin-top:0">Your reference: <span class="ref">${esc(col.reference)}</span></p>`;
+    h += tp.length ? tp.map((t) => `<div class="trackpage"><b>${esc(t.name)}</b><p>You need: ${esc((t.needs || []).join(", "))}.${t.note ? " " + esc(t.note) : ""}${t.confirmed === false ? " This address follows the visa centre's usual pattern; our expert confirms it." : ""}</p>
+        <a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Open the official page</a></div>`).join("")
+      : `<p class="fine" style="margin-top:0">This visa has no online tracking. We'll tell you here when anything changes.</p>`;
+    h += `<p class="fine">We don't sign in to these sites for you: they ask for your own reference and a security check.</p></div>`;
+
+    // Paste an update
+    h += `<div class="card paste"><h2>Got an update by SMS or email?</h2><p class="fine" style="margin-top:0">Paste the message from the visa centre or the government portal. We read the stage, show it here, and our expert confirms it.</p>
+      <textarea id="trackText" aria-label="Status message" placeholder="e.g. Your application has been dispatched from the Embassy and is ready for collection"></textarea>
+      <div style="margin-top:10px"><button class="btn primary" type="button" id="trackRead">Read this update</button></div></div>`;
+
     if (col.pack_ready) h += `<div class="card"><h2>Submission pack</h2><p class="fine" style="margin-top:0">Cover letter, day-wise itinerary and your form details. Check every detail and sign the cover letter.</p><a class="btn primary" target="_blank" rel="noopener" href="${packUrl()}">Open my pack (PDF)</a></div>`;
     const WORD = {collecting: "Started your documents", in_review: "Sent to a visa expert", docs_complete: "All documents in", ready_to_file: "File approved by expert", slot_booked: "Appointment booked",
                   submitted: "Submitted", biometrics_done: "Biometrics done", more_info_requested: "Consulate asked for more", approved: "Visa approved", refused: "Visa refused", delivered: "Passport delivered", closed: "Case closed"};
-    const rows = (col.history || []).filter((x) => WORD[x.state]).slice(-8).reverse();
-    if (rows.length) h += `<div class="card"><h2>Updates</h2><ul class="history">${rows.map((x) => `<li><span>${esc(WORD[x.state])}</span><time>${esc(new Date(x.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"}))}</time></li>`).join("")}</ul></div>`;
+    const rows = (col.history || []).filter((x) => WORD[x.state]).map((x) => ({t: WORD[x.state], at: x.at}))
+      .concat((ins.reports || []).map((r) => ({t: r.label, at: r.at, you: true})))
+      .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10);
+    if (rows.length) h += `<div class="card"><h2>Updates</h2><ul class="history">${rows.map((x) => `<li><span>${esc(x.t)}${x.you ? ` <span class="reported">(reported by you)</span>` : ""}</span><time>${esc(new Date(x.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"}))}</time></li>`).join("")}</ul></div>`;
     h += `<div class="card danger-zone"><h2>Your data</h2><p class="fine" style="margin-top:0">We delete everything 30 days after your case closes. You can delete it all now. This can't be undone.</p><button class="btn quiet" type="button" id="erase">Delete my data</button></div></div></div>`;
     return h;
   }
   const packUrl = () => `/my/pack?user_id=${encodeURIComponent(USER)}&key=${encodeURIComponent((S && S.key) || "")}`;
 
   function bindStatus() {
+    document.querySelectorAll("[data-scroll]").forEach((a) => a.onclick = (ev) => { ev.preventDefault(); const t = $(a.dataset.scroll); if (t) { t.scrollIntoView({behavior: "smooth"}); const b = t.querySelector("a,button"); b && b.focus({preventScroll: true}); } });
+    const tr = $("trackRead");
+    if (tr) tr.onclick = async () => {
+      const text = $("trackText").value.trim();
+      if (!text) { $("trackText").focus(); return; }
+      tr.disabled = true;
+      try {
+        const r = await fetch("/my/track", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user_id: USER, key: S.key, text})});
+        if (r.status === 429) throw new Error("slow");
+        if (!r.ok) throw new Error("server");
+        const data = await r.json();
+        if (data.read) { apply(data, {silent: true}); toastMsg(`Read as: ${data.read.label}. ${data.read.meaning}`); }
+        else { tr.disabled = false; toastMsg("We couldn't read that message. Paste the whole SMS or email, or ask the assistant."); }
+      } catch (e) {
+        tr.disabled = false;
+        toastMsg(e.message === "slow" ? "Too many tries in a minute. Wait a minute and try again." : "We can't reach the server right now. Check your connection and try again.");
+      }
+    };
     const e = $("erase");
     if (e) e.onclick = () => confirmModal("Delete all your data?", "Your trip, answers and every document you sent will be deleted now. This can't be undone.", "Delete everything", async () => {
       await say("delete my data", null, {silent: true});
@@ -1222,7 +1431,22 @@
 
   function go(v) {
     view = v; editing = editing && v === "trip";
-    try { history.replaceState(null, "", "#" + v); } catch (e) {}
+    const wiz = v === "trip" && !(S && S.result && ["done", "collecting", "consent"].includes(S.step) && !editing);
+    try { history.replaceState(null, "", wiz ? "#trip/" + screens()[W.screen] : "#" + v); } catch (e) {}
+    render(); window.scrollTo({top: 0});
+  }
+  // Browser Back/Forward: move between wizard pages (never past an unanswered one) and app tabs.
+  function route() {
+    const h = location.hash.slice(1), [v, page] = h.split("/");
+    if (!["trip", "docs", "appt", "status"].includes(v)) return;
+    if (v !== view) { view = v; editing = editing && v === "trip"; }
+    if (v === "trip" && page && screens().includes(page)) {
+      const showPlan = S && S.result && ["done", "collecting", "consent"].includes(S.step) && !editing;
+      if (showPlan) editing = true;
+      W.screen = Math.min(screens().indexOf(page), reachable());
+      if (screens()[W.screen] !== page) { try { history.replaceState(null, "", "#trip/" + screens()[W.screen]); } catch (e) {} }
+      saveWizard();
+    }
     render(); window.scrollTo({top: 0});
   }
 
@@ -1343,7 +1567,10 @@
 
   // ---------------- start ----------------
   async function boot() {
-    resetWizard();
+    let restored = false;
+    const saved = (() => { try { return localStorage.getItem(WKEY()); } catch (e) { return null; } })();
+    resetWizard();                         // (this clears the device copy, so put it back below)
+    if (saved) { try { localStorage.setItem(WKEY(), saved); } catch (e) {} }
     try { countries = await (await fetch("/countries")).json(); } catch (e) {}
     try { MAX_UPLOAD = (await (await fetch("/config")).json()).max_upload_bytes || MAX_UPLOAD; } catch (e) {}
     countries.forEach((c) => NAMES[c.code] = c.name);
@@ -1361,6 +1588,9 @@
       W.stops.forEach((s, i) => s.nights = Math.max(1, Math.floor(n / k) + (i < n % k ? 1 : 0)));
       editing = true;
       history.replaceState(null, "", "/app");
+    } else if (!(S && S.result) && loadWizard()) {
+      editing = true;                      // answers saved on this device: carry on where they were
+      restored = true;
     } else if (S && S.trip && S.trip.stops && !S.result) {
       seedFromTrip(S.trip);
     }
@@ -1370,7 +1600,7 @@
         try { const real = localStorage.getItem("va_user_real"); real ? localStorage.setItem("va_user", real) : localStorage.removeItem("va_user"); localStorage.removeItem("va_user_real"); } catch (e) {}
         location.href = "/app";
       };
-      if (!(S && S.result)) {
+      if (!(S && S.result) && !restored) {
         try {
           const p = await (await fetch("/demo/passport-lines")).json();
           W.expires = p.expires; W.issued = isoOf(new Date(new Date(p.expires).setFullYear(new Date(p.expires).getFullYear() - 10)));
@@ -1382,13 +1612,17 @@
       }
       history.replaceState(null, "", "/app");
     }
-    const h = location.hash.slice(1);
-    if (["trip", "docs", "appt", "status"].includes(h)) view = h;
-    else if (S && S.collection) view = PRE.includes(S.collection.case_state) ? "docs" : "status";
+    const h = location.hash.slice(1), [hv, hp] = h.split("/");
+    if (["trip", "docs", "appt", "status"].includes(hv)) {
+      view = hv;
+      if (hv === "trip" && hp && screens().includes(hp)) { W.screen = Math.min(screens().indexOf(hp), reachable()); if (S && S.result) editing = true; }
+    } else if (S && S.collection) view = PRE.includes(S.collection.case_state) ? "docs" : "status";
+    if (view === "trip" && !(S && S.result && !editing)) { try { history.replaceState(null, "", "#trip/" + screens()[W.screen]); } catch (e) {} }
     if (S && S.step === "consent") consentModal("We keep your files encrypted and use them only for your visa.\n- Only our visa experts see them.\n- We delete them 30 days after your case closes.");
     render();
   }
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["trip", "docs", "appt", "status"].includes(h) && h !== view) go(h); });
+  window.addEventListener("popstate", route);
+  window.addEventListener("hashchange", route);
   boot();
 })();
 </script>
