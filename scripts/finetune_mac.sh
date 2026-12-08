@@ -8,6 +8,7 @@
 #   bash scripts/finetune_mac.sh train     start training from zero
 #   bash scripts/finetune_mac.sh resume    carry on from where the last session stopped
 #   bash scripts/finetune_mac.sh status    how far training has got
+#   bash scripts/finetune_mac.sh probe     quick check: does the adapter so far write a correct, complete answer?
 #   bash scripts/finetune_mac.sh bench     benchmark the base model, then the tuned one (one at a time)
 #
 # Training runs in sessions. Stop any time with Ctrl+C: the adapter and the optimizer state are saved,
@@ -17,9 +18,10 @@
 # Settings (put them in front, e.g. SESSION_MIN=30 bash scripts/finetune_mac.sh resume):
 BASE=${BASE:-mlx-community/gemma-3-4b-it-4bit}   # 4-bit base: QLoRA
 OUT=${OUT:-finetune}
-ITERS=${ITERS:-300}            # steps in the whole run (batch 1): 300 of 800 examples is enough for one format
+ADAPTERS=${ADAPTERS:-$OUT/adapters-v2}   # run 1 (collapsed) stays in $OUT/adapters for reference
+ITERS=${ITERS:-150}            # steps in the whole run (batch 1)
 RANK=${RANK:-8}
-LR=${LR:-1e-4}
+LR=${LR:-5e-5}                 # gentle: run 1 at 1e-4 on the whole sequence collapsed into repetition
 SESSION_MIN=${SESSION_MIN:-0}  # 0 = no time limit
 N=${N:-10}                     # benchmark pages per condition
 set -euo pipefail
@@ -32,7 +34,7 @@ fi
 
 RAM_GB=$(( $(sysctl -n hw.memsize) / 1073741824 ))
 # Leave room for macOS: if training needs more than this, MLX stops cleanly instead of swapping.
-MAX_MEM=${MAX_MEM:-$(( RAM_GB > 12 ? RAM_GB - 5 : RAM_GB - 3 ))}
+MAX_MEM=${MAX_MEM:-$(( RAM_GB > 12 ? RAM_GB - 5 : RAM_GB - 2 ))}
 
 preflight() {
   echo "Mac memory: ${RAM_GB} GB. Training may use up to ${MAX_MEM} GB."
@@ -55,11 +57,14 @@ data() {
 }
 
 train_args() {
+  # --train-on-completions: the loss counts the answer only. Run 1 also scored the prompt and the
+  #   image's 256 placeholder tokens, so "repeat the last token" looked 100% right, and the model
+  #   learned to repeat itself (see scripts/ft_probe.py).
   # --grad-checkpoint: recompute activations instead of keeping them, far less memory, a bit more compute.
-  echo --model "$BASE" --data "$OUT/data" --iters "$ITERS" --batch-size 1 \
+  echo --model "$BASE" --data "$OUT/data" --iters "$ITERS" --batch-size 1 --train-on-completions \
        --learning-rate "$LR" --lora-rank "$RANK" --lora-alpha $((RANK * 2)) \
        --grad-checkpoint --steps-per-report 5 --steps-per-eval 100 --steps-per-save 25 \
-       --output-path "$OUT/adapters" --max-memory-gb "$MAX_MEM" --progress-file "$OUT/progress.jsonl"
+       --output-path "$ADAPTERS" --max-memory-gb "$MAX_MEM" --progress-file "$ADAPTERS/progress.jsonl"
 }
 
 check() {
@@ -70,7 +75,7 @@ check() {
 # Run training in the foreground. Ctrl+C, or SESSION_MIN minutes (MLX's own --max-minutes),
 # saves the adapter and the optimizer state so `resume` carries on from the same step.
 run_session() {
-  mkdir -p "$OUT"
+  mkdir -p "$OUT" "$ADAPTERS"
   local limit=()
   [ "$SESSION_MIN" -gt 0 ] && limit=(--max-minutes "$SESSION_MIN")
   python -m mlx_vlm.train "$@" ${limit[@]+"${limit[@]}"} || true   # macOS bash 3.2 + set -u safe
@@ -81,14 +86,14 @@ run_session() {
 
 train() {
   preflight
-  rm -f "$OUT/adapters/trainer_state.safetensors"
+  rm -f "$ADAPTERS/trainer_state.safetensors"
   # shellcheck disable=SC2046
   run_session $(train_args)
 }
 
 resume() {
   preflight
-  local state="$OUT/adapters/trainer_state.safetensors" weights="$OUT/adapters/adapters.safetensors"
+  local state="$ADAPTERS/trainer_state.safetensors" weights="$ADAPTERS/adapters.safetensors"
   if [ ! -f "$state" ] || [ ! -f "$weights" ]; then
     echo "Nothing to resume yet (no $state). Start with: bash scripts/finetune_mac.sh train"; exit 1
   fi
@@ -97,8 +102,8 @@ resume() {
 }
 
 status() {
-  if [ ! -f "$OUT/progress.jsonl" ]; then echo "No training yet."; return; fi
-  python - "$OUT/progress.jsonl" "$ITERS" <<'PY'
+  if [ ! -f "$ADAPTERS/progress.jsonl" ]; then echo "No training yet."; return; fi
+  python - "$ADAPTERS/progress.jsonl" "$ITERS" <<'PY'
 import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 it = max((r.get("iteration", 0) for r in rows), default=0)
@@ -137,7 +142,7 @@ bench() {
   # One model in memory at a time (an 8-16 GB Mac can't hold two comfortably).
   preflight
   bench_one base
-  bench_one tuned --adapter-path "$OUT/adapters"
+  bench_one tuned --adapter-path "$ADAPTERS"
   echo; cat evals/VISION_BENCH_base.md | grep "^| gemma"; cat evals/VISION_BENCH_tuned.md | grep "^| gemma"
 }
 
@@ -148,6 +153,7 @@ case "${1:-}" in
   train) train ;;
   resume) resume ;;
   status) status ;;
+  probe) python scripts/ft_probe.py --adapter "$ADAPTERS" --valid "${PROBE_N:-4}" ;;
   bench) bench ;;
   *) sed -n 2,20p "$0"; exit 2 ;;
 esac

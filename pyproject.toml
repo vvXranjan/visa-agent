@@ -1,8 +1,10 @@
 [project]
 name = "visa-agent"
-version = "0.1.0"
+version = "1.0.0"
 description = "AI visa agent: discovery, collection, appointments, submission and tracking for Indian outbound travellers."
 readme = "README.md"
+license = "MIT"
+authors = [{ name = "Vaibhav Vikas Ranjan" }]
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2.6",

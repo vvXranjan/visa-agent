@@ -1,31 +1,89 @@
 # Visa Agent
 
-An AI visa agent for Indian travellers. The customer gives 5 things. The agents work out the right visa and collect a checked file. A human expert signs off before filing. The agents then track the case to the end.
+[![CI](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/vvXranjan/visa-agent/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
+![Tests](https://img.shields.io/badge/tests-232%20passing-2ea44f)
+![Wrong readings accepted](https://img.shields.io/badge/wrong%20passports%20accepted-0%20in%20benchmark-2ea44f)
+![MCP](https://img.shields.io/badge/MCP-server-6f42c1)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Research and roadmap: [Visa Agent — Research and Roadmap](https://claude.ai/artifact/Qn43EHTtbMUq69gxPRFpbo)
+**An AI visa agent for Indian travellers.** You tell it your trip. It works out the exact visa, the fee and
+the last safe date to apply, checks every document you upload, and hands a checked file to a human visa
+expert who signs off. Then it tracks the case to the decision.
+
+**Models read, code decides, a person signs off.** No model output is used unless deterministic code has
+verified it (passport check digits, schema, cross-document agreement). No rule is used unless it cites a
+source. No file goes in without a named expert's approval.
+
+<p align="center"><img src="docs/img/demo.gif" alt="Demo: plan a France trip, upload sample documents, expert review" width="820"></p>
+
+## Results at a glance
+
+Everything below is measured by code in this repo and re-run in CI.
+
+| What | Result | How it's measured |
+| --- | --- | --- |
+| Visa answers on golden trips | **31/31** | 20 trips written from the rules before running the engine ([evals](evals/REPORT.md)) |
+| Document checks | **51/51** | synthetic statements with parked funds, bounces, wrong names; passports with misreads |
+| Passport photos read correctly (OCR) | **23/60 → 88/120** | [vision benchmark](evals/VISION_BENCH.md): blur, tilt, glare, dim, phone JPEG |
+| Wrong passports accepted on misreads | **112 → 4** of 3,264 | simulated OCR errors; the 4 left cancel out in the check digits ([why](#reading-passport-photos-ocr)) |
+| Rules agent with gemma3:4b | **28/28, 0 wrong edits** | 14 official-page changes incl. a prompt injection, another nationality's fee, a 10x typo |
+| UI click-through | **55/55** | desktop + phone, demo trips end to end, expert desk, axe accessibility ([UI check](#ui-check)) |
+| Load | **0 errors** at 100 users | `scripts/load_test.py` |
+
+## Screens
+
+| Visa plan | Documents, checked as you upload |
+| --- | --- |
+| ![Visa plan](docs/img/plan.png) | ![Documents](docs/img/documents.png) |
+| **Expert desk: a person approves every file** | **Assistant: answers only from the rules** |
+| ![Expert desk](docs/img/expert.png) | ![Assistant](docs/img/assistant.png) |
+
+<p align="center"><img src="docs/img/phone-plan.png" alt="Phone" width="260"><br><sub>Phone, Dubai trip</sub></p>
 
 ## How it works
 
-```
- customer (web app / WhatsApp, English or Hindi)
-      |  trip planner, document uploads
-      v
- FastAPI  ──>  Rules Brain (YAML per country, sourced, versioned)  ──>  Discovery engine (deterministic)
-      |                                                                     visa, where to apply, fees, dates, risks
-      v
- Collection agent ──> checks per document ──> cross-document checks ──> expert desk (a person approves)
-      |        passport: MRZ check digits        names, DOB, expiry            |
-      |        photo: size, background           agree everywhere              v
-      |        bank: transactions, parked funds                         submission pack, slots, tracking
-      v
- optional open-source vision model (Ollama / vLLM): reads documents; code verifies every field it returns
+```mermaid
+flowchart LR
+    C["Customer<br/>web app · WhatsApp<br/>English · Hindi"] --> API[FastAPI]
+    AI["Any AI assistant<br/>(Claude, Cursor…)"] -- MCP --> MCP["MCP server<br/>7 read-only tools"]
+    MCP --> D
+    API --> D["Discovery engine<br/>(deterministic)"]
+    R[("Rules Brain<br/>YAML per country<br/>sourced · versioned")] --> D
+    API --> COL["Collection agent"]
+    COL --> CHK["Checks<br/>MRZ check digits<br/>bank analysis<br/>cross-document"]
+    V["Open vision model<br/>gemma3 · Ollama · MLX"] -. reads .-> CHK
+    CHK --> X["Expert desk<br/>a named person approves"]
+    X --> P["Submission pack<br/>slots · tracking"]
+    W["Rules watcher<br/>daily"] --> RA["Rules agent<br/>LLM proposes, verifier checks"]
+    RA -- pull request --> R
 ```
 
-Three rules hold everywhere: **models read, code decides, a person signs off.** No model output is used
-unless deterministic code has verified it (check digits, schema, cross-document agreement), no rule is
-used unless it cites a source, and no file is filed without a named expert's approval.
+| Layer | Built with |
+| --- | --- |
+| API and app | FastAPI, Pydantic v2, vanilla JS (no build step), self-hosted fonts, strict CSP |
+| Data | Neon Postgres (psycopg pool) or SQLite, Fernet-encrypted documents and sessions |
+| AI | Open-source models over an OpenAI-compatible API (Ollama, vLLM, LM Studio, MLX); MCP Python SDK |
+| Training | MLX-VLM QLoRA on Apple Silicon, synthetic data with verified labels |
+| Quality | pytest (232), Hypothesis fuzzing, eval suites with a CI gate, Playwright + axe UI check, pip-audit |
+| Hosting | Vercel (Mumbai region, daily cron) or Docker |
 
-## What is built (v1.0: Phases 1 and 2 complete, hosts on Vercel)
+## Try it in two minutes
+
+```bash
+git clone https://github.com/vvXranjan/visa-agent && cd visa-agent
+uv venv && source .venv/bin/activate && uv pip install -e ".[dev]"
+uvicorn visa_agent.api:app --reload
+```
+
+Open http://127.0.0.1:8000/app?demo=1 and click **Fill all with samples**: a made-up traveller, nothing leaves your machine.
+
+Destinations with rules today: Schengen (27 countries), UK, US, UAE, Japan, Vietnam, Nepal, Bhutan. All rules are
+**draft** until a visa expert approves them, and the app says so.
+
+<details>
+<summary><b>Full feature list</b></summary>
+
 
 | Part | Status | Where |
 | --- | --- | --- |
@@ -72,6 +130,8 @@ used unless it cites a source, and no file is filed without a named expert's app
 | Rules agent: changed official page -> verified edit with quotes -> GitHub pull request for the expert; eval with traps | Done | `rules_brain/agent.py`, `evals/rule_changes.yaml` |
 | Hardening: property-based fuzzing, load test, accessibility (axe, WCAG AA), CSP, self-hosted fonts, dependency audit | Done | `tests/test_fuzz.py`, `scripts/load_test.py`, `.github/workflows/ci.yml` |
 
+</details>
+
 ## Run it
 
 To host it, see [DEPLOY.md](DEPLOY.md) (Vercel + Neon, or Docker).
@@ -80,7 +140,7 @@ To host it, see [DEPLOY.md](DEPLOY.md) (Vercel + Neon, or Docker).
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
 
-pytest                                   # 190+ tests incl. fuzzing (4 need Postgres: see tests/test_postgres.py)
+pytest                                   # 232 tests incl. fuzzing (Postgres ones run when VISA_AGENT_TEST_DATABASE_URL is set)
 visa-agent eval                          # accuracy report -> evals/REPORT.md
 python scripts/load_test.py --base http://127.0.0.1:8000 --users 50
 visa-agent chat                          # try the chat in your terminal
@@ -269,26 +329,46 @@ Add vision models to the same table (any OpenAI-compatible server):
 visa-agent vision-bench --models "gemma3:4b@http://localhost:11434/v1"
 ```
 
-### Fine-tuning the vision model (Apple Silicon, MLX)
+### Fine-tuning the vision model: what happened
 
-[scripts/finetune_mac.sh](scripts/finetune_mac.sh) trains a QLoRA adapter for Gemma 3 4B on 800 synthetic
-passport photos (whole pages, zoomed strips, and some non-passports answered with nulls), with the exact
-prompts the product sends. Training pages never overlap the benchmark pages. Then it serves the base and
-the tuned model side by side and benchmarks both:
+The plan was to teach Gemma 3 4B to read passport strips better with a QLoRA adapter, trained on an
+M2 MacBook Air (8 GB) with MLX. **It did not beat the base model, and the experiment is written up here
+as it happened**, because the way it failed was found by measurement, and the safety design held.
+
+| Model on the vision benchmark (5 pages x 6 conditions) | Correct | Wrong accepted |
+| --- | --- | --- |
+| Gemma 3 4B, base | 7/30 | 0 |
+| Run 1: loss on the whole sequence, LR 1e-4, 170 steps | 0/30 | 0 |
+| Run 2: loss on the answer only, LR 5e-5, 28 steps | 0/4 held-out photos | 0 |
+
+What the measurements showed:
+
+1. **Run 1 learned to repeat itself.** Training reported "100% token accuracy" at a loss of 1.1. Those
+   two only fit if most scored tokens were trivial, and they were: the loss covered the prompt and the
+   image's 256 identical placeholder tokens. The tuned model wrote `"sex": " " " " " ...` until the
+   length limit. [scripts/ft_probe.py](scripts/ft_probe.py) prints the raw answers that showed it.
+2. **Run 2 fixed the loss (answer tokens only)** and reached 99.8% on the answer, but on photos it had
+   *trained on* the tuned model still wrote the base model's style (fenced, indented JSON) and then
+   repeated a character. A model that learned the training answers would write them in their compact
+   form. So generation does not use the adapter the way training did: a train/inference mismatch in
+   the Gemma 3 adapter path of the MLX stack, not a data problem. More steps could not fix that.
+3. **Nothing wrong got through.** Every broken output was refused by the code (check digits, cross-checks
+   with the printed page), so the product stayed at 0 wrong readings throughout.
+
+The next attempt belongs on a 16 GB+ GPU (Colab or Kaggle) with the same data, scored first with
+`scripts/ft_probe.py` before any benchmark. The data pipeline, the answer-only loss, the resumable
+sessions and the probe are all reusable:
 
 ```bash
 bash scripts/finetune_mac.sh setup && bash scripts/finetune_mac.sh data
 SESSION_MIN=40 bash scripts/finetune_mac.sh train     # trains for 40 min, saves, stops
 SESSION_MIN=40 bash scripts/finetune_mac.sh resume    # later: carries on from the same step
-bash scripts/finetune_mac.sh status                   # step, loss, time left
+bash scripts/finetune_mac.sh probe                    # does the adapter write complete, verifiable answers?
 bash scripts/finetune_mac.sh bench                    # base vs tuned, one model in memory at a time
 ```
 
-Training is QLoRA: the 4-bit base model stays frozen and only small adapter matrices (rank 8, about 15M
-parameters, 0.3% of the model) are trained, with gradient checkpointing to keep memory low on an 8-16 GB Mac.
-
-Every training answer is one the product's own verifier accepts (tested), so the model is never taught a
-wrong strip. Whatever the model reads, the code above still decides.
+Training data: 800 synthetic photos (whole pages, zoomed strips, some non-passports answered with nulls),
+seeds disjoint from the benchmark, every answer pre-checked by the product's own verifier.
 
 ## Document storage
 
